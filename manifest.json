@@ -2,7 +2,7 @@
   "name": "Carnet de Quart - Conduite Machine",
   "short_name": "Carnet de Quart",
   "description": "Carnet de quart conduite machine - relevés, fiches techniciens, historique et graphes",
-  "start_url": "./Carnet_de_Quart.html",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#12151a",
   "theme_color": "#1d4ed8",
