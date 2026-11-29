@@ -29,7 +29,7 @@ canvas.graph{width:100%;height:280px;background:var(--card);border:1px solid var
 .mini{padding:8px 12px;font-size:14px}
 @media print{button,.no-print,.toggle-btn{display:none!important}.box,.hidden{display:block!important}}
 </style></head><body class="dark">
-<header><h1>📒 Carnet de Quart</h1><div><button class="ghost" id="btnInstall" style="display:none">📲 Installer l'appli</button><button class="ghost" onclick="toggleTheme()">🌙 Sombre / ☀️ Clair</button></div></header>
+<header><h1>📒 Carnet de Quart</h1><div><button class="ghost" id="btnInstall">📲 Installer l'appli</button><button class="ghost" onclick="toggleTheme()">🌙 Sombre / ☀️ Clair</button></div></header>
 <div class="wrap">
 <div class="status">👨‍🔧 <b>Technicien actuel :</b> <span id="currentTech">Aucun</span> &nbsp;|&nbsp; <b>Fin :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Restant :</b> <span id="remaining">-</span></div>
 <p><small>👆 Tout est masqué. Clique sur un bouton pour ouvrir, reclique pour refermer.</small></p>
@@ -188,6 +188,6 @@ function importData(e){let f=e.target.files[0];if(!f)return;let rd=new FileReade
 function resetAllData(){if(!needCurrentPw("réinitialiser TOUTES les données"))return;if(!confirm("⚠️ VRAIMENT tout effacer ? Appareils, techniciens, relevés, paramètres. C'est définitif. Fais d'abord une sauvegarde !"))return;if(prompt("Pour confirmer, tape EFFACER")==="EFFACER"){localStorage.clear();location.reload();}else{document.getElementById("saveDataMsg").textContent=" Réinitialisation annulée.";}}
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
 let deferredPrompt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;document.getElementById('btnInstall').style.display='inline-block';});
-document.getElementById('btnInstall').addEventListener('click',async()=>{if(!deferredPrompt){alert("Sur ton téléphone : menu du navigateur > Ajouter à l'écran d'accueil / Installer l'application.");return;}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;document.getElementById('btnInstall').style.display='none';});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;});
+document.getElementById('btnInstall').addEventListener('click',async()=>{if(!deferredPrompt){alert("Pour installer :\n\nSur ORDI Chrome :\n- Regarde à droite dans la barre d'adresse, clique sur l'icône INSTALLER\n- Ou menu ⋮ > Enregistrer et partager > Installer la page en tant qu'application\n\nSur TELEPHONE :\n- Menu ⋮ > Ajouter à l'écran d'accueil / Installer l'application");return;}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;});
 </script></body></html>
