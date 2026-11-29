@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carnet de Quart - Conduite Machine</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--txt:#111827;--mut:#4b5563;--border:#cbd5e1;--input:#fff;--btn:#2563eb;--btn2:#059669}
+body.dark{--bg:#12151a;--card:#1e242e;--txt:#f2f4f7;--mut:#c5cdd6;--border:#3a4352;--input:#2a313d;--btn:#3b82f6;--btn2:#10b981}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5}
+header{padding:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:24px 0 8px}.wrap{max-width:1000px;margin:auto;padding:0 14px 40px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+label{font-weight:700;display:block;margin:10px 0 4px}input,select,textarea{width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--input);color:var(--txt);font-size:16px}
+button{padding:12px 18px;border:0;border-radius:8px;background:var(--btn);color:#fff;font-weight:700;font-size:16px;cursor:pointer;margin:6px 6px 0 0}
+button.green{background:var(--btn2)}button.ghost{background:transparent;color:var(--txt);border:1px solid var(--border)}button.danger{background:#dc2626}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.dev{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);border-radius:10px;padding:10px;margin:8px 0;cursor:pointer}
+.dev.sel{border:3px solid var(--btn);background:rgba(37,99,235,.08)}
+.checks{display:flex;flex-wrap:wrap;gap:10px}.checks label{font-weight:400;display:flex;gap:6px;align-items:center;margin:0}.checks input{width:auto}
+table{width:100%;border-collapse:collapse;overflow-x:auto;display:block}th,td{border-bottom:1px solid var(--border);padding:8px;text-align:left;white-space:nowrap}
+.alert{background:#fef3c7;color:#92400e}.alert2{background:#fee2e2;color:#991b1b}
+small{color:var(--mut)}.tech-list{position:relative}.suggest{position:absolute;left:0;right:0;background:var(--card);border:1px solid var(--border);border-radius:8px;z-index:5;display:none}.suggest div{padding:10px;cursor:pointer;border-bottom:1px solid var(--border)}
+@media print{button,.no-print{display:none!important}}
+</style></head><body class="dark">
+<header><h1>📒 Carnet de Quart - Conduite Machine</h1><button class="ghost" onclick="toggleTheme()">🌙 Sombre / ☀️ Clair</button></header>
+<div class="wrap">
+<div class="card"><h2>👨‍🔧 Technicien de quart</h2>
+<div class="grid"><div class="tech-list"><label>Nom du technicien - clique pour voir les noms déjà existants</label><input id="techName" placeholder="Clique ici..." autocomplete="off"><div class="suggest" id="suggest"></div></div>
+<div><label>Heure début</label><input id="startTime" type="time" value="06:00"></div>
+<div><label>Durée du quart (heures) - à remplir toi-même</label><input id="duration" type="number" step="0.5" placeholder="Ex : 8"></div></div>
+<p><b>Heure fin calculée :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Temps restant :</b> <span id="remaining">-</span></p>
+<p><b>Technicien actuel :</b> <span id="currentTech">Aucun</span></p>
+<button onclick="startShift()">Créer / Démarrer le quart</button><span id="techMsg"></span>
+<h3>Fiches des techniciens</h3><div id="techList"></div></div>
+
+<div class="card"><h2>⚙️ Mes appareils</h2>
+<label>Nom de l'appareil</label><input id="devName" placeholder="Ex : Moteur 1">
+<label>Paramètres à relever pour cet appareil (coche à côté)</label><div class="checks" id="devChecks"></div>
+<button class="green" onclick="addDevice()">+ Ajouter appareil</button><span id="devMsg"></span><div id="devList"></div></div>
+
+<div class="card"><h2>📝 Relevé</h2>
+<p style="font-size:20px"><b>Appareil : <span id="selectedName">👆 Clique d'abord sur un appareil ci-dessus</span></b></p>
+<label>Heure du relevé</label><input id="releveTime" type="time">
+<div id="releveFields" class="grid"></div>
+<label>Remarque</label><input id="remarque" placeholder="Optionnel">
+<button onclick="saveReleve()">✅ Enregistrer le relevé</button><span id="saveMsg"></span>
+<h3>Tableau du quart en cours</h3><div id="tableWrap"></div></div>
+
+<div class="card"><h2>📚 Historique par appareil</h2><label>Choisir un appareil pour voir tous ses anciens relevés</label><select id="histSelect" onchange="renderHistory()"></select><div id="history"></div></div>
+<div class="card no-print"><button onclick="window.print()">🖨️ Imprimer / PDF</button> <button class="danger" onclick="clearShift()">Effacer le quart en cours</button></div>
+</div>
+<script>
+const PARAMS=[["tours","Tours moteur (tr/min)"],["ed_basse","Temp eau douce basse (°C)"],["ed_haute","Temp eau douce haute (°C)"],["t_huile","Temp huile (°C)"],["p_huile","Pression huile (bar)"],["p_mer","Pression eau de mer (bar)"],["t_mer","Temp eau de mer (°C)"]];
+let devices=JSON.parse(localStorage.getItem("cq_devices")||"[]");
+let releves=JSON.parse(localStorage.getItem("cq_releves")||"[]");
+let techs=JSON.parse(localStorage.getItem("cq_techs")||"[]");
+let selected=null, editing=null, currentShift=null;
+if(!devices.length){devices=[{name:"Moteur 1",params:PARAMS.map(p=>p[0])},{name:"Moteur 2",params:PARAMS.map(p=>p[0])},{name:"Pompe eau de mer",params:["p_mer","t_mer"]}];saveDevices();}
+function toggleTheme(){document.body.classList.toggle("dark");localStorage.setItem("cq_theme",document.body.classList.contains("dark")?"dark":"light")}
+if(localStorage.getItem("cq_theme")==="light")document.body.classList.remove("dark");
+function saveDevices(){localStorage.setItem("cq_devices",JSON.stringify(devices))}
+function saveReleves(){localStorage.setItem("cq_releves",JSON.stringify(releves))}
+function saveTechs(){localStorage.setItem("cq_techs",JSON.stringify(techs))}
+function renderChecks(){document.getElementById("devChecks").innerHTML=PARAMS.map(p=>`<label><input type="checkbox" value="${p[0]}" checked> ${p[1]}</label>`).join("")}
+function renderDevices(){let el=document.getElementById("devList");el.innerHTML=devices.map((d,i)=>`<div class="dev ${selected===i?"sel":""}" onclick="selectDev(${i})"><div><b>${d.name}</b><br><small>${d.params.map(k=>PARAMS.find(p=>p[0]===k)[1]).join(" • ")}</small></div><div><button onclick="event.stopPropagation();editDev(${i})">Modifier</button><button class="danger" onclick="event.stopPropagation();delDev(${i})">Supprimer</button></div></div>`).join("")||"<small>Aucun appareil. Ajoute-en un.</small>";
+let s=document.getElementById("histSelect");s.innerHTML=devices.map((d,i)=>`<option value="${i}">${d.name}</option>`).join("");renderHistory();}
+function selectDev(i){selected=i;renderDevices();renderReleveFields();}
+function editDev(i){editing=i;document.getElementById("devName").value=devices[i].name;document.querySelectorAll("#devChecks input").forEach(c=>c.checked=devices[i].params.includes(c.value));}
+function delDev(i){if(!confirm("Supprimer "+devices[i].name+" ?"))return;devices.splice(i,1);if(selected===i)selected=null;saveDevices();renderDevices();renderReleveFields();}
+function addDevice(){let n=document.getElementById("devName").value.trim();if(!n){document.getElementById("devMsg").textContent=" Mets le nom de l'appareil";return;}
+let ps=[...document.querySelectorAll("#devChecks input:checked")].map(c=>c.value);if(editing!==null){devices[editing]={name:n,params:ps};editing=null;}else devices.push({name:n,params:ps});
+document.getElementById("devName").value="";document.getElementById("devMsg").textContent=" Appareil enregistré ✓";saveDevices();renderDevices();}
+function renderReleveFields(){let name=document.getElementById("selectedName");if(selected===null){name.textContent="👆 Clique d'abord sur un appareil ci-dessus";document.getElementById("releveFields").innerHTML="";return;}
+let d=devices[selected];name.textContent=d.name;document.getElementById("releveFields").innerHTML=d.params.map(k=>{let lab=PARAMS.find(p=>p[0]===k)[1];return `<div><label>${lab}</label><input data-k="${k}" type="number" step="0.1" placeholder="-"></div>`}).join("");}
+function calcEnd(){let st=document.getElementById("startTime").value,dur=parseFloat(document.getElementById("duration").value);if(!st||!dur){document.getElementById("endTime").textContent="-";return;}let [h,m]=st.split(":").map(Number);let d=new Date();d.setHours(h,m,0,0);d.setMinutes(d.getMinutes()+dur*60);document.getElementById("endTime").textContent=d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});}
+document.getElementById("startTime").addEventListener("change",calcEnd);document.getElementById("duration").addEventListener("input",calcEnd);
+function startShift(){let n=document.getElementById("techName").value.trim();if(!n){document.getElementById("techMsg").textContent=" Mets le nom du technicien";return;}
+if(!techs.includes(n)){techs.push(n);saveTechs();}
+currentShift={name:n,start:document.getElementById("startTime").value,dur:document.getElementById("duration").value||"",date:new Date().toLocaleDateString("fr-FR")};
+localStorage.setItem("cq_shift",JSON.stringify(currentShift));document.getElementById("currentTech").textContent=n+" - "+currentShift.date+" "+currentShift.start+" ("+(currentShift.dur||"?")+"h)";document.getElementById("techMsg").textContent=" Quart démarré ✓";renderTechList();calcEnd();}
+function renderTechList(){document.getElementById("techList").innerHTML=techs.map(t=>{let list=releves.filter(r=>r.tech===t);return `<div class="dev" onclick="showTech('${t}')"><div><b>${t}</b><br><small>${list.length} relevé(s) - clique pour voir sa fiche</small></div><span>👁️ Voir</span></div><div id="tech-${t.replace(/[^a-z0-9]/gi,"")}"></div>`}).join("")||"Aucun technicien.";}
+function showTech(t){let list=releves.filter(r=>r.tech===t);let id="tech-"+t.replace(/[^a-z0-9]/gi,"");document.getElementById(id).innerHTML=list.length?list.map(r=>`<div style="border:1px solid var(--border);padding:8px;border-radius:8px;margin:6px 0"><b>${r.date} ${r.time} - ${r.device}</b><br>${formatVals(r.vals)}${r.remarque?"<br>Remarque: "+r.remarque:""}</div>`).join(""):"<small>Aucun relevé pour ce technicien.</small>";}
+function formatVals(v){return Object.entries(v).map(([k,val])=>`${PARAMS.find(p=>p[0]===k)?.[1]||k}: <b>${val}</b>`).join(" | ")}
+function isAlert(vals){return (vals.t_huile&&vals.t_huile>85)||(vals.ed_haute&&vals.ed_haute>90)||(vals.p_mer&&(vals.p_mer<1||vals.p_mer>6))||(vals.p_huile&&(vals.p_huile<2||vals.p_huile>8))}
+function saveReleve(){if(selected===null){document.getElementById("saveMsg").textContent=" Clique d'abord sur un appareil";return;}
+let vals={};document.querySelectorAll("#releveFields input").forEach(i=>{if(i.value!=="")vals[i.dataset.k]=i.value});
+if(!Object.keys(vals).length&&!document.getElementById("remarque").value){document.getElementById("saveMsg").textContent=" Remplis au moins une valeur";return;}
+let now=new Date();let r={tech:currentShift?currentShift.name:document.getElementById("techName").value||"Sans nom",date:now.toLocaleDateString("fr-FR"),time:document.getElementById("releveTime").value||now.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}),device:devices[selected].name,vals,remarque:document.getElementById("remarque").value};
+releves.unshift(r);saveReleves();document.getElementById("saveMsg").textContent=" Relevé enregistré ✓";document.querySelectorAll("#releveFields input").forEach(i=>i.value="");document.getElementById("remarque").value="";renderTable();renderTechList();renderHistory();}
+function renderTable(){let list=releves;if(!list.length){document.getElementById("tableWrap").innerHTML="<small>Aucun relevé pour ce quart.</small>";return;}
+let cols=["tours","ed_basse","ed_haute","t_huile","p_huile","p_mer","t_mer"];let used=cols.filter(c=>list.some(r=>r.vals[c]!==undefined));
+document.getElementById("tableWrap").innerHTML=`<table><tr><th>Heure</th><th>Appareil</th><th>Technicien</th>${used.map(c=>`<th>${PARAMS.find(p=>p[0]===c)[1]}</th>`).join("")}<th>Remarque</th><th></th></tr>${list.map((r,i)=>`<tr class="${isAlert(r.vals)?"alert2":""}"><td>${r.time}</td><td>${r.device}</td><td>${r.tech}</td>${used.map(c=>`<td>${r.vals[c]??"-"}</td>`).join("")}<td>${r.remarque||"-"}</td><td><button class="danger" onclick="delReleve(${i})">X</button></td></tr>`).join("")}</table>`;}
+function delReleve(i){if(!confirm("Supprimer ce relevé ?"))return;releves.splice(i,1);saveReleves();renderTable();renderTechList();renderHistory();}
+function renderHistory(){let idx=document.getElementById("histSelect").value;if(idx===""||!devices[idx]){document.getElementById("history").innerHTML="";return;}
+let name=devices[idx].name;let list=releves.filter(r=>r.device===name);document.getElementById("history").innerHTML=list.length?list.map(r=>`<div style="border:1px solid var(--border);padding:8px;border-radius:8px;margin:6px 0"><b>${r.date} ${r.time} - ${r.tech}</b><br>${formatVals(r.vals)}${r.remarque?"<br>Remarque: "+r.remarque:""}</div>`).join(""):"<small>Aucun relevé pour "+name+"</small>";}
+function clearShift(){if(!confirm("Effacer le quart en cours ? Les relevés restent dans l'historique par appareil."))return;document.getElementById("tableWrap").innerHTML="<small>Quart effacé.</small>";}
+let techInput=document.getElementById("techName");techInput.addEventListener("focus",showSuggest);techInput.addEventListener("input",showSuggest);
+function showSuggest(){let v=techInput.value.toLowerCase();let list=techs.filter(t=>t.toLowerCase().includes(v));let s=document.getElementById("suggest");if(!list.length){s.style.display="none";return;}s.style.display="block";s.innerHTML=list.map(t=>`<div onclick="pickTech('${t}')">${t}</div>`).join("")+'<div onclick="hideSuggest()">+ Nouveau nom : taper et créer</div>';}
+function pickTech(t){techInput.value=t;hideSuggest();}function hideSuggest(){document.getElementById("suggest").style.display="none";}
+document.addEventListener("click",e=>{if(!e.target.closest(".tech-list"))hideSuggest();});
+document.getElementById("releveTime").value=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+renderChecks();renderDevices();renderReleveFields();renderTable();renderTechList();
+let savedShift=JSON.parse(localStorage.getItem("cq_shift")||"null");if(savedShift){currentShift=savedShift;document.getElementById("currentTech").textContent=savedShift.name+" - "+savedShift.date;}
+</script></body></html>
