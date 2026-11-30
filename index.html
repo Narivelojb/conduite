@@ -28,7 +28,7 @@ small{color:var(--mut)}.tech-list{position:relative}.suggest{position:absolute;l
 canvas.graph{width:100%;height:280px;background:var(--card);border:1px solid var(--border);border-radius:10px}.graph-legend{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.graph-legend span{border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:14px}
 .mini{padding:8px 12px;font-size:14px}
 @media print{button,.no-print,.toggle-btn{display:none!important}.box,.hidden{display:block!important}}
-</style></head><body class="dark">
+footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28px}</style></head><body class="dark">
 <header><h1>📒 Carnet de Quart</h1><div><button class="ghost" id="btnInstall" style="display:none">📲 Installer l'appli</button><button class="ghost" onclick="toggleTheme()">🌙 Sombre / ☀️ Clair</button></div></header>
 <div class="wrap">
 <div class="status">👨‍🔧 <b>Technicien actuel :</b> <span id="currentTech">Aucun</span> &nbsp;|&nbsp; <b>Fin :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Restant :</b> <span id="remaining">-</span></div>
@@ -190,4 +190,4 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
 let deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;document.getElementById('btnInstall').style.display='inline-block';});
 document.getElementById('btnInstall').addEventListener('click',async()=>{if(!deferredPrompt){alert("Sur ton téléphone : menu du navigateur > Ajouter à l'écran d'accueil / Installer l'application.");return;}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;document.getElementById('btnInstall').style.display='none';});
-</script></body></html>
+</script><footer>Relevé des paramètres par Narivelo 2026</footer></body></html>
