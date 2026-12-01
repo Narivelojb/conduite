@@ -198,8 +198,8 @@ function importData(e){let f=e.target.files[0];if(!f)return;let rd=new FileReade
 function resetAllData(){if(!needCurrentPw("réinitialiser TOUTES les données"))return;if(!confirm("⚠️ VRAIMENT tout effacer ? Appareils, techniciens, relevés, paramètres. C'est définitif. Fais d'abord une sauvegarde !"))return;if(prompt("Pour confirmer, tape EFFACER")==="EFFACER"){localStorage.clear();location.reload();}else{document.getElementById("saveDataMsg").textContent=" Réinitialisation annulée.";}}
 
 function showCarnetSync(){if(!needCurrentPw("voir la synchronisation"))return;document.getElementById('carnetSyncPanel').classList.remove('hidden');}
-function saveCarnetSync(){const v=document.getElementById('fbConfigCarnet').value.trim();if(!v){alert('Colle d\'abord ta config Firebase');return;}try{JSON.parse(v);}catch(e){alert('JSON invalide. Colle l\'objet complet entre { }');return;}localStorage.setItem('carnetFirebaseConfig',v);document.getElementById('carnetSyncState').textContent='Synchro : config enregistrée, connexion...';if(window.__startCarnetSync)window.__startCarnetSync();else setTimeout(()=>location.reload(),500);}
-function disableCarnetSync(){localStorage.removeItem('carnetFirebaseConfig');alert('Synchro désactivée sur cet appareil.');location.reload();}
+function saveCarnetSync(){const v=document.getElementById('fbConfigCarnet').value.trim();if(!v){alert('Colle d\'abord ta config Firebase');return;}try{JSON.parse(v);}catch(e){alert('JSON invalide. Colle l\'objet complet entre { }');return;}localStorage.setItem('carnetFirebaseConfig',v);document.getElementById('carnetSyncState').textContent='Synchro : config enregistrée, connexion...';if(window.__startCarnetSync)window.__startCarnetSync();else document.getElementById("carnetSyncState").textContent="Synchro : réessaie dans 2 secondes";}
+function disableCarnetSync(){localStorage.removeItem('carnetFirebaseConfig');document.getElementById("carnetSyncState").textContent="Synchro : désactivée";alert('Synchro désactivée sur cet appareil.');}
 function pushCarnetNow(){try{if(window.__pushCloud)window.__pushCloud();}catch(e){}alert('Envoi demandé. Vérifie l\'état de synchro.');}
 try{const _s=localStorage.getItem('carnetFirebaseConfig');if(_s)document.getElementById('fbConfigCarnet').value=_s;}catch(e){}
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
@@ -235,7 +235,7 @@ document.getElementById('btnInstall').addEventListener('click',async()=>{if(!def
         unsub=db.collection('carnet').doc('carnet-principal').onSnapshot((snap)=>{
           if(!snap.exists){setState('cloud vide — envoi de tes données locales...');window.__pushCloud();return;}
           const d=snap.data();if(!d||!d.data)return;
-          if(1-lastPush<2000)return;
+          
           try{
             const cloud=JSON.parse(d.data||'{}')||{};
             const local=collect();
@@ -243,7 +243,7 @@ document.getElementById('btnInstall').addEventListener('click',async()=>{if(!def
             if(Object.keys(cloud).length===0)return;
             Object.entries(cloud).forEach(([k,v])=>{if(v!==null&&v!==undefined){try{localStorage.setItem(k,v);}catch(e){}}});
             setState('nouvelles données reçues — actualisation...');
-            setTimeout(()=>location.reload(),400);
+            setState("nouvelles données reçues — recharge la page pour les voir");
           }catch(e){}
         },(e)=>setState('erreur lecture : '+(e.message||e)));
       });
