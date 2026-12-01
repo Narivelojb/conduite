@@ -102,7 +102,7 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <p><small id="carnetSyncState">Synchro : désactivée</small></p>
 <textarea id="fbConfigCarnet" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--input);color:var(--txt)" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
 <div><button type="button" class="green" onclick="saveCarnetSync()">Activer la synchro</button><button type="button" class="ghost" onclick="disableCarnetSync()">Désactiver</button><button type="button" onclick="pushCarnetNow()">Envoyer mes données vers le cloud maintenant</button></div>
-<button type="button" class="ghost" onclick="document.getElementById('carnetSyncPanel').classList.add('hidden')">Cacher la synchronisation</button>
+<button type="button" class="ghost" onclick="document.getElementById('carnetSyncPanel').classList.add('hidden')">Cacher la synchronisation</button><br><button type="button" class="danger" onclick="if(confirm('Effacer CET appareil sans mot de passe ?')){localStorage.clear();location.reload();}">Effacer CET appareil sans mot de passe (tablette bloquée)</button>
 </div>
 </div></div>
 
@@ -213,7 +213,8 @@ document.getElementById('btnInstall').addEventListener('click',async()=>{if(!def
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 (function(){
-  const CFG_KEY='carnetFirebaseConfig'; const HARDCODED='{"apiKey":"AIzaSyD9Jv4rd3Q1sQBKlwaWw5d0vdqtjtde-kE","authDomain":"budget-f58d0.firebaseapp.com","projectId":"budget-f58d0","storageBucket":"budget-f58d0.firebasestorage.app","messagingSenderId":"108093284740","appId":"1:108093284740:web:bcbb3535cdef4c38357dd1","measurementId":"G-VMTWQYHGQP"}'; try{if(!localStorage.getItem(CFG_KEY)) localStorage.setItem(CFG_KEY, HARDCODED);}catch(e){} try{const _t=document.getElementById('fbConfigCarnet'); if(_t && !_t.value) _t.value=HARDCODED;}catch(e){}
+  const CFG_KEY='carnetFirebaseConfig';
+  try{ if(new URLSearchParams(location.search).get('effacer')==='tout'){ ['cq_params','cq_devices','cq_releves','cq_techs','cq_theme','cq_shift','carnetFirebaseConfig'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}}); document.addEventListener('DOMContentLoaded',()=>{ const b=document.createElement('div'); b.style.cssText='position:fixed;top:0;left:0;right:0;background:#dc2626;color:#fff;padding:16px;text-align:center;font-weight:700;z-index:9999'; b.textContent='TABLETTE EFFACÉE — ferme et rouvre le Carnet normalement'; document.body.prepend(b); }); } }catch(e){} const HARDCODED='{"apiKey":"AIzaSyD9Jv4rd3Q1sQBKlwaWw5d0vdqtjtde-kE","authDomain":"budget-f58d0.firebaseapp.com","projectId":"budget-f58d0","storageBucket":"budget-f58d0.firebasestorage.app","messagingSenderId":"108093284740","appId":"1:108093284740:web:bcbb3535cdef4c38357dd1","measurementId":"G-VMTWQYHGQP"}'; try{if(!localStorage.getItem(CFG_KEY)) localStorage.setItem(CFG_KEY, HARDCODED);}catch(e){} try{const _t=document.getElementById('fbConfigCarnet'); if(_t && !_t.value) _t.value=HARDCODED;}catch(e){}
   function setState(t){const el=document.getElementById('carnetSyncState');if(el)el.textContent='Synchro : '+t;}
   let db=null, unsub=null, pushTimer=null, lastPush=0;
   function collect(){const out={};['cq_params','cq_devices','cq_releves','cq_techs','cq_theme'].forEach(k=>{try{out[k]=localStorage.getItem(k);}catch(e){}});return out;}
