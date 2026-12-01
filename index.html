@@ -214,7 +214,7 @@ document.getElementById('btnInstall').addEventListener('click',async()=>{if(!def
 <script>
 (function(){
   const CFG_KEY='carnetFirebaseConfig';
-  try{ if(new URLSearchParams(location.search).get('effacer')==='tout'){ ['cq_params','cq_devices','cq_releves','cq_techs','cq_theme','cq_shift','carnetFirebaseConfig'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}}); document.addEventListener('DOMContentLoaded',()=>{ const b=document.createElement('div'); b.style.cssText='position:fixed;top:0;left:0;right:0;background:#dc2626;color:#fff;padding:16px;text-align:center;font-weight:700;z-index:9999'; b.textContent='TABLETTE EFFACÉE — ferme et rouvre le Carnet normalement'; document.body.prepend(b); }); } }catch(e){} const HARDCODED='{"apiKey":"AIzaSyD9Jv4rd3Q1sQBKlwaWw5d0vdqtjtde-kE","authDomain":"budget-f58d0.firebaseapp.com","projectId":"budget-f58d0","storageBucket":"budget-f58d0.firebasestorage.app","messagingSenderId":"108093284740","appId":"1:108093284740:web:bcbb3535cdef4c38357dd1","measurementId":"G-VMTWQYHGQP"}'; try{if(!localStorage.getItem(CFG_KEY)) localStorage.setItem(CFG_KEY, HARDCODED);}catch(e){} try{const _t=document.getElementById('fbConfigCarnet'); if(_t && !_t.value) _t.value=HARDCODED;}catch(e){}
+  try{ if(new URLSearchParams(location.search).get('effacer')==='tout'){ try{localStorage.setItem('carnetForceClear','1');}catch(e){} } }catch(e){} const HARDCODED='{"apiKey":"AIzaSyD9Jv4rd3Q1sQBKlwaWw5d0vdqtjtde-kE","authDomain":"budget-f58d0.firebaseapp.com","projectId":"budget-f58d0","storageBucket":"budget-f58d0.firebasestorage.app","messagingSenderId":"108093284740","appId":"1:108093284740:web:bcbb3535cdef4c38357dd1","measurementId":"G-VMTWQYHGQP"}'; try{if(!localStorage.getItem(CFG_KEY)) localStorage.setItem(CFG_KEY, HARDCODED);}catch(e){} try{const _t=document.getElementById('fbConfigCarnet'); if(_t && !_t.value) _t.value=HARDCODED;}catch(e){}
   function setState(t){const el=document.getElementById('carnetSyncState');if(el)el.textContent='Synchro : '+t;}
   let db=null, unsub=null, pushTimer=null, lastPush=0;
   function collect(){const out={};['cq_params','cq_devices','cq_releves','cq_techs','cq_theme'].forEach(k=>{try{out[k]=localStorage.getItem(k);}catch(e){}});return out;}
@@ -233,6 +233,7 @@ document.getElementById('btnInstall').addEventListener('click',async()=>{if(!def
       auth.onAuthStateChanged(async(user)=>{
         if(!user){try{await auth.signInAnonymously();}catch(e){setState('Auth anonyme non activée dans Firebase > Authentication');}return;}
         setState('connecté · en attente du cloud...');
+        try{ if(localStorage.getItem('carnetForceClear')==='1'){ localStorage.removeItem('carnetForceClear'); try{ await db.collection('carnet').doc('carnet-principal').set({data:JSON.stringify({}), cleared:1, t:1}); }catch(e){} ['cq_params','cq_devices','cq_releves','cq_techs','cq_theme','cq_shift'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}}); const b=document.createElement('div'); b.style.cssText='position:fixed;top:0;left:0;right:0;background:#dc2626;color:#fff;padding:16px;text-align:center;font-weight:700;z-index:9999'; b.textContent='TABLETTE + CLOUD EFFACÉS — ferme et rouvre le Carnet normalement'; document.body.prepend(b); setState('effacé — cloud + tablette'); return; } }catch(e){}
         if(unsub)unsub();
         unsub=db.collection('carnet').doc('carnet-principal').onSnapshot((snap)=>{
           if(!snap.exists){setState('cloud vide — envoi de tes données locales...');window.__pushCloud();return;}
@@ -244,8 +245,21 @@ document.getElementById('btnInstall').addEventListener('click',async()=>{if(!def
             if(JSON.stringify(cloud)===JSON.stringify(local)){setState('synchronisé');return;}
             if(Object.keys(cloud).length===0)return;
             Object.entries(cloud).forEach(([k,v])=>{if(v!==null&&v!==undefined){try{localStorage.setItem(k,v);}catch(e){}}});
-            setState('nouvelles données reçues — actualisation...');
-            setState("nouvelles données reçues — recharge la page pour les voir");
+            setState('nouvelles données reçues — actualisation instantanée...');
+            try{
+              PARAMS = JSON.parse(localStorage.getItem('cq_params')||'[]');
+              devices = JSON.parse(localStorage.getItem('cq_devices')||'[]');
+              releves = JSON.parse(localStorage.getItem('cq_releves')||'[]');
+              techs = JSON.parse(localStorage.getItem('cq_techs')||'[]');
+              if(typeof renderDevices==='function') renderDevices();
+              if(typeof renderTechList==='function') renderTechList();
+              if(typeof renderTechManage==='function') renderTechManage();
+              if(typeof renderTable==='function') renderTable();
+              if(typeof renderHistory==='function') renderHistory();
+              if(typeof renderChecks==='function') renderChecks();
+              if(typeof renderParamManage==='function') renderParamManage();
+              setState('synchronisé · mis à jour à l\'instant');
+            }catch(e){ setState('synchronisé — recharge si besoin'); }
           }catch(e){}
         },(e)=>setState('erreur lecture : '+(e.message||e)));
       });
