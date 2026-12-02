@@ -37,7 +37,7 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <!-- 1 TECHNICIEN -->
 <div class="card"><button class="toggle-btn" onclick="toggleBox('box-tech')">👨‍🔧 1. Technicien de quart <span id="arrow-box-tech">▼</span></button><div id="box-tech" class="box hidden">
 <div class="grid"><div class="tech-list"><label>Nom du technicien</label><input id="techName" placeholder="Clique ici pour voir les noms..." autocomplete="off"><div class="suggest" id="suggest"></div></div>
-<div><label>Mot de passe technicien</label><p style="margin:6px 0"><small>Plus de mot de passe pour les techniciens. Ils voient tout et remplissent les relevés sans pass.</small></p></div>
+
 <div><label>Heure début</label><input id="startTime" type="time" value="06:00"></div>
 <div><label>Durée du quart (heures) - à remplir toi-même</label><input id="duration" type="number" step="0.5" placeholder="Ex : 8"></div></div>
 <button onclick="startShift()">✅ Créer / Démarrer le quart</button><span id="techMsg"></span>
@@ -163,7 +163,6 @@ function setDevColor(c){document.getElementById("devColor").value=c;}
 function renderTechManage(){document.getElementById("techManage").innerHTML=techs.map((t,i)=>{let tn=techName(t);return `<div class="dev"><div><b>${tn}</b><br><small>${releves.filter(r=>r.tech===tn).length} relevé(s)</small></div><div><button class="mini orange" onclick="editTech(${i})">Modifier</button><button class="mini danger" onclick="delTech(${i})">Supprimer</button></div></div>`;}).join("")||"<small>Aucun technicien pour l'instant. Crée-en un en haut.</small>";}
 function editTech(i){if(!askPwFor(techName(techs[i]),"modifier ce technicien"))return;editingTech=i;document.getElementById("techEditName").value=techName(techs[i]);document.getElementById("techName").value=techName(techs[i]);document.getElementById("techEditMsg").textContent=" ✏️ Tu modifies : "+techName(techs[i])+" — change le nom puis clique Enregistrer.";document.getElementById("techEditName").focus();}
 function saveTechEdit(){
-  // Ajouter / modifier un technicien = modification -> pass CHEF seulement, PAS besoin de quart en cours, PAS de pass technicien.
   if(!askChefPw("ajouter / modifier un technicien")) return;
   let n=document.getElementById("techEditName").value.trim();
   if(!n){document.getElementById("techEditMsg").textContent=" ⚠️ Mets le nouveau nom";return;}
