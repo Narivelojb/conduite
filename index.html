@@ -31,7 +31,7 @@ canvas.graph{width:100%;height:280px;background:var(--card);border:1px solid var
 footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28px}</style></head><body class="dark">
 <header><h1>📒 Journal Machine</h1><div><button class="ghost" id="btnInstall" style="display:none">📲 Installer l'appli</button><button class="ghost" onclick="toggleTheme()">🌙 Sombre / ☀️ Clair</button></div></header>
 <div class="wrap">
-<div class="status" id="topStatus">👨‍🔧 <b>Technicien actuel :</b> <span id="currentTech">Aucun</span> &nbsp;|&nbsp; <b>Fin :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Restant :</b> <span id="remaining">-</span></div>
+<div class="status" id="topStatus">👨‍🔧 <b>Technicien actuel :</b> <span id="currentTech">Aucun</span> &nbsp;|&nbsp; <b>Fin :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Restant :</b> <span id="remaining">-</span> <button class="mini danger" onclick="endShift()" style="margin-left:10px">⏹️ Terminer le quart</button></div>
 <p><small>👆 Tout est masqué. Clique sur un bouton pour ouvrir, reclique pour refermer.</small></p>
 
 <!-- 1 TECHNICIEN -->
@@ -134,7 +134,7 @@ function setDevColor(c){document.getElementById("devColor").value=c;}
 function renderTechManage(){document.getElementById("techManage").innerHTML=techs.map((t,i)=>{let tn=techName(t);return `<div class="dev"><div><b>${tn}</b><br><small>${releves.filter(r=>r.tech===tn).length} relevé(s) • Mot de passe : ${techPw(t)?"🔒 défini":"⚠️ non défini"}</small></div><div><button class="mini orange" onclick="editTech(${i})">Modifier</button><button class="mini danger" onclick="delTech(${i})">Supprimer</button></div></div>`;}).join("")||"<small>Aucun technicien pour l'instant. Crée-en un en haut.</small>";}
 function editTech(i){if(!askPwFor(techName(techs[i]),"modifier ce technicien"))return;editingTech=i;document.getElementById("techEditName").value=techName(techs[i]);document.getElementById("techName").value=techName(techs[i]);document.getElementById("techEditMsg").textContent=" ✏️ Tu modifies : "+techName(techs[i])+" — change le nom puis clique Enregistrer.";document.getElementById("techEditName").focus();}
 function saveTechEdit(){if(!needCurrentPw("modifier un technicien"))return;let n=document.getElementById("techEditName").value.trim();if(!n){document.getElementById("techEditMsg").textContent=" ⚠️ Mets le nouveau nom";return;}if(editingTech<0){if(findTech(n)<0){let pw2=prompt("Choisis un mot de passe (max 6 caractères) pour "+n+" :");if(pw2===null)return;pw2=pw2.trim().slice(0,6);if(!pw2){document.getElementById("techEditMsg").textContent=" ⚠️ Il faut un mot de passe.";return;}techs.push({name:n,pw:pw2});saveTechs();}document.getElementById("techEditMsg").textContent=" ✅ Technicien ajouté : "+n;}else{let old=techName(techs[editingTech]);if(old!==n){techs[editingTech].name=n;releves.forEach(r=>{if(r.tech===old)r.tech=n;});if(currentShift&&currentShift.name===old){currentShift.name=n;localStorage.setItem("cq_shift",JSON.stringify(currentShift));document.getElementById("currentTech").textContent=n;}saveTechs();saveReleves();document.getElementById("techEditMsg").textContent=" ✅ "+old+" → "+n+" (modifié partout, même dans les anciens relevés)";}else document.getElementById("techEditMsg").textContent=" Nom inchangé.";editingTech=-1;}document.getElementById("techEditName").value="";renderTechManage();renderTechList();renderTable();renderHistory();updateTopStatus();}
-function delTech(i){let t=techName(techs[i]);if(!askPwFor(t,"supprimer ce technicien"))return;if(!confirm("Supprimer le technicien "+t+" ? Ses relevés resteront, mais avec le nom "+t+"."))return;techs.splice(i,1);if(editingTech===i)editingTech=-1;saveTechs();renderTechManage();renderTechList();}
+function delTech(i){let t=techName(techs[i]);if(!askPwFor(t,"supprimer ce technicien"))return;if(!confirm("Supprimer le technicien "+t+" ? Ses relevés resteront, mais avec le nom "+t+"."))return;techs.splice(i,1);if(currentShift&&currentShift.name===t)clearCurrentShiftOnly();if(editingTech===i)editingTech=-1;saveTechs();updateTopStatus();renderTechManage();renderTechList();}
 // ---------- PARAMETRES : ajouter / modifier / supprimer ----------
 function renderParamManage(){document.getElementById("paramManage").innerHTML=PARAMS.map((p,i)=>`<div class="dev"><div><b>${p[1]}</b><br><small>Utilisé par ${devices.filter(d=>d.params.includes(p[0])).length} appareil(s)</small></div><div><button class="mini orange" onclick="editParam(${i})">Modifier</button><button class="mini danger" onclick="delParam(${i})">Supprimer</button></div></div>`).join("")||"<small>Aucun paramètre.</small>";}
 function editParam(i){editingParam=PARAMS[i][0];let label=PARAMS[i][1];let m=label.match(/^(.*) \((.*)\)$/);document.getElementById("paramName").value=m?m[1]:label;document.getElementById("paramUnit").value=m?m[2]:"";document.getElementById("paramMsg").textContent=" ✏️ Tu modifies : "+label+" — change puis clique Enregistrer.";document.getElementById("paramName").focus();}
@@ -153,40 +153,45 @@ document.getElementById("devName").value="";document.getElementById("devColor").
 function renderReleveFields(){let name=document.getElementById("selectedName");if(selected===null){name.textContent="👆 Clique d'abord sur un appareil (onglet 2)";document.getElementById("releveFields").innerHTML="";return;}
 let d=devices[selected];name.textContent=d.name;document.getElementById("releveFields").innerHTML=d.params.map(k=>{let f=PARAMS.find(p=>p[0]===k);let lab=f?f[1]:k;return `<div><label>${lab}</label><input data-k="${k}" type="number" step="0.1" placeholder="-"></div>`}).join("");}
 
+function clearCurrentShiftOnly(){
+  currentShift=null;
+  try{localStorage.removeItem('cq_shift');}catch(e){}
+  try{document.getElementById('currentTech').textContent='';}catch(e){}
+  try{document.getElementById('endTime').textContent='-';}catch(e){}
+  try{document.getElementById('remaining').textContent='-';}catch(e){}
+}
+function endShift(){
+  if(!currentShift||!currentShift.name) return;
+  if(!confirm('Terminer le quart de '+currentShift.name+' ? Son nom ne s\'affichera plus en haut. Les relevés restent.')) return;
+  clearCurrentShiftOnly(); updateTopStatus();
+}
 function updateTopStatus(){
   var bar=document.getElementById('topStatus'); if(!bar) return;
-  // --- Nettoyage d'un vieux quart coincé ---
   if(currentShift){
     var stale=false;
-    // 1) Technicien supprimé / n'existe plus dans la liste -> quart invalide
     if(!currentShift.name || !String(currentShift.name).trim()) stale=true;
-    else if(techs && techs.length && findTech(String(currentShift.name).trim())<0) stale=true;
-    // 2) Quart d'un jour précédent SANS durée (Fin : -) -> ce n'est plus un quart en cours
+    // Technicien supprimé / n'existe plus -> le quart ne peut pas rester affiché
+    else if(findTech(String(currentShift.name).trim())<0) stale=true; // même si la liste est vide
+    // Quart d'un jour précédent SANS durée (Fin : -) -> plus un quart en cours
     if(!stale && currentShift.date){
       var today=new Date().toLocaleDateString('fr-FR');
-      var dur=parseFloat(currentShift.dur);
-      if(currentShift.date!==today && !(dur>0)) stale=true;
+      var dur0=parseFloat(currentShift.dur);
+      if(currentShift.date!==today && !(dur0>0)) stale=true;
     }
-    // 3) Quart avec durée et heure de fin dépassée -> terminé
+    // Quart avec durée et fin dépassée -> terminé
     if(!stale){
       try{
-        var dur2=parseFloat(currentShift.dur);
-        if(dur2>0 && currentShift.start && currentShift.date){
+        var dur=parseFloat(currentShift.dur);
+        if(dur>0 && currentShift.start && currentShift.date){
           var parts=String(currentShift.date).split('/');
           var end=new Date(parseInt(parts[2],10), parseInt(parts[1],10)-1, parseInt(parts[0],10));
           var hm=String(currentShift.start).split(':'); end.setHours(parseInt(hm[0],10)||0, parseInt(hm[1],10)||0, 0, 0);
-          end.setMinutes(end.getMinutes()+dur2*60);
+          end.setMinutes(end.getMinutes()+dur*60);
           if(new Date() > end) stale=true;
         }
       }catch(e){}
     }
-    if(stale){
-      currentShift=null;
-      try{localStorage.removeItem('cq_shift');}catch(e){}
-      try{document.getElementById('currentTech').textContent='';}catch(e){}
-      try{document.getElementById('endTime').textContent='-';}catch(e){}
-      try{document.getElementById('remaining').textContent='-';}catch(e){}
-    }
+    if(stale) clearCurrentShiftOnly();
   }
   var show = !!(currentShift && currentShift.name && String(currentShift.name).trim());
   bar.style.display = show ? '' : 'none';
@@ -221,7 +226,13 @@ function toggleBoxForce(id){let box=document.getElementById(id);if(box.classList
 function delReleve(i){let r=releves[i];if(!askPwFor(r.tech,"supprimer ce relevé"))return;if(!confirm("Supprimer ce relevé ?"))return;releves.splice(i,1);saveReleves();renderTable();renderTechList();renderTechManage();renderHistory();}
 function renderHistory(){let idx=document.getElementById("histSelect").value;if(idx===""||!devices[idx]){document.getElementById("history").innerHTML="";return;}
 let name=devices[idx].name;let list=releves.filter(r=>r.device===name);document.getElementById("history").innerHTML=list.length?list.map(r=>{let di=devices.findIndex(d=>d.name===r.device);let col=di>=0?devColorOf(devices[di],di):"#2563eb";return `<div style="border:1px solid var(--border);padding:8px;border-radius:8px;margin:6px 0"><span class="dot" style="background:${col}"></span><b>${r.date} ${r.time} - ${r.tech}</b><br>${formatVals(r.vals)}${r.remarque?"<br>Remarque: "+r.remarque:""}</div>`}).join(""):"<small>Aucun relevé pour "+name+"</small>";}
-function clearShift(){if(!needCurrentPw("effacer le quart en cours"))return;if(!confirm("Effacer le quart en cours ? Les relevés restent dans l'historique par appareil."))return;currentShift=null;try{localStorage.removeItem("cq_shift");}catch(e){}document.getElementById("tableWrap").innerHTML="<small>Quart effacé.</small>";document.getElementById("currentTech").textContent="";document.getElementById("endTime").textContent="-";document.getElementById("remaining").textContent="-";updateTopStatus();}
+function clearShift(){
+  // Si le technicien du quart n'existe plus, on ne peut pas demander son mot de passe : on efface quand même après confirmation.
+  var techGone = !currentShift || !currentShift.name || findTech(String(currentShift.name).trim())<0;
+  if(!techGone && !needCurrentPw("effacer le quart en cours")) return;
+  if(!confirm("Effacer le quart en cours ? Les relevés restent dans l'historique par appareil."))return;
+  clearCurrentShiftOnly(); document.getElementById("tableWrap").innerHTML="<small>Quart effacé.</small>"; updateTopStatus();
+}
 let techInput=document.getElementById("techName");techInput.addEventListener("focus",showSuggest);techInput.addEventListener("input",showSuggest);
 function showSuggest(){let v=techInput.value.toLowerCase();let list=techs.map(techName).filter(t=>t.toLowerCase().includes(v));let s=document.getElementById("suggest");if(!list.length){s.style.display="none";return;}s.style.display="block";s.innerHTML=list.map(t=>`<div onclick="pickTechByIndex(${findTech(t)})">${t}</div>`).join("")+'<div onclick="hideSuggest()">+ Nouveau nom : taper et créer</div>';}
 function pickTechByIndex(i){techInput.value=techName(techs[i]);hideSuggest();}
