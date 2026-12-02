@@ -124,6 +124,7 @@ let techs=JSON.parse(localStorage.getItem("cq_techs")||"[]");
 let selected=null, editing=null, editingTech=-1, editingParam=null, currentShift=null;
 function techName(x){return typeof x==="string"?x:x.name;}
 function techPw(x){return "";}
+function findTech(n){return techs.findIndex(x=>techName(x)===n);}
 function chefPwGet(){try{return localStorage.getItem("cq_chef_pw")||"";}catch(e){return "";}}
 function chefPwSet(v){try{localStorage.setItem("cq_chef_pw",v);}catch(e){} try{if(window.__pushCloud)window.__pushCloud();}catch(e){} updateChefPwState();}
 function updateChefPwState(){var el=document.getElementById("chefPwState"); if(el) el.textContent = chefPwGet() ? "Pass chef : ✅ défini (ne le montre à personne)" : "Pass chef : ⚠️ non défini — définis-le dans cette rubrique, sinon la 1ère modification te demandera de le créer.";}
