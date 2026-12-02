@@ -29,7 +29,7 @@ canvas.graph{width:100%;height:280px;background:var(--card);border:1px solid var
 .mini{padding:8px 12px;font-size:14px}
 @media print{button,.no-print,.toggle-btn{display:none!important}.box,.hidden{display:block!important}}
 footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28px}</style></head><body class="dark">
-<header><h1>Relevé des paramètres</h1><div><button class="ghost" id="btnInstall" style="display:none">📲 Installer l'appli</button><button class="ghost" onclick="toggleTheme()">🌙 Sombre / ☀️ Clair</button></div></header>
+<header><h1>Relevé des paramètres</h1><div id="bottomNameHeader" style="text-align:center;font-size:19px;margin-top:2px"><span id="bottomNameText"></span></div><div><button class="ghost" id="btnInstall" style="display:none">📲 Installer l'appli</button><button class="ghost" onclick="toggleTheme()">🌙 Sombre / ☀️ Clair</button></div></header>
 <div class="wrap">
 <div class="status" id="topStatus" style="display:none">👨‍🔧 <b>Technicien actuel :</b> <span id="currentTech">Aucun</span> &nbsp;|&nbsp; <b>Fin :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Restant :</b> <span id="remaining">-</span> <button class="mini danger" onclick="endShift()" style="margin-left:10px">🛑 Fin de quart</button></div>
 <p><small>👆 Tout est masqué. Clique sur un bouton pour ouvrir, reclique pour refermer.</small></p>
@@ -74,7 +74,6 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <label>Remarque</label><input id="remarque" placeholder="Optionnel">
 <button onclick="saveReleve()">✅ Enregistrer le relevé</button><span id="saveMsg"></span>
 <h3>Tableau du quart en cours</h3><div id="tableWrap"></div>
-<div id="bottomNameFooter" style="margin-top:18px;border-top:2px solid #1d4ed8;padding-top:10px;text-align:center;font-size:18px"><span id="bottomNameText"></span></div>
 </div></div>
 
 <!-- 4 FICHES -->
@@ -97,9 +96,9 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <label>Nouveau mot de passe du chef mécanicien</label><input id="chefPwNew" type="password" placeholder="Ex : 123456">
 <button class="orange" onclick="setChefPw()">🔐 Définir / Changer le pass chef</button><span id="chefPwMsg"></span>
 <hr>
-<label>🚢 Nom qui se place en bas du relevé des paramètres</label><input id="bottomNameInput" placeholder="Ex : nom du navire, nom de la société...">
+<label>🚢 Nom qui se place sous le titre, tout en haut de la page</label><input id="bottomNameInput" placeholder="Ex : nom du navire, nom de la société...">
 <button class="orange" onclick="saveBottomName()">💾 Enregistrer ce nom</button><span id="bottomNameMsg"></span>
-<p><small>Ce nom s'affiche <b>en bas du relevé des paramètres</b>, pour tout le monde. <b>Seul le chef</b> peut le changer : le pass chef est demandé à chaque fois.</small></p>
+<p><small>Ce nom s'affiche <b>juste sous « Relevé des paramètres », tout en haut de la page</b>, pour tout le monde. <b>Seul le chef</b> peut le changer : le pass chef est demandé à chaque fois.</small></p>
 </div></div>
 
 <div class="card"><button class="toggle-btn" onclick="toggleBox('box-save')">💾 7. Sauvegarde et réinitialisation des données <span id="arrow-box-save">▼</span></button><div id="box-save" class="box hidden">
@@ -154,9 +153,9 @@ async function saveBottomName(){
   var inp=document.getElementById("bottomNameInput");
   var msg=document.getElementById("bottomNameMsg");
   var v=inp ? inp.value.trim() : "";
-  if(!(await askChefPw("changer le nom en bas du relevé"))) return;
+  if(!(await askChefPw("changer le nom sous le titre"))) return;
   bottomNameSet(v);
-  if(msg) msg.textContent = v ? " ✅ Nom en bas du relevé : "+v+" — le pass sera redemandé pour le prochain changement." : " ✅ Nom en bas du relevé effacé.";
+  if(msg) msg.textContent = v ? " ✅ Nom sous le titre : "+v+" — le pass sera redemandé pour le prochain changement." : " ✅ Nom sous le titre effacé.";
 }
 function parseDurToHours(v){ if(v==null) return NaN; var s=String(v).trim(); if(!s) return NaN; if(s.indexOf(":")>=0){ var parts=s.split(":"); var hh=parseInt(parts[0],10)||0, mm=parseInt(parts[1],10)||0; return hh + mm/60; } return parseFloat(s); }
 function durToTimeStr(v){ if(v==null) return ""; var s=String(v).trim(); if(!s) return ""; if(s.indexOf(":")>=0){ var pp=s.split(":"); return String(parseInt(pp[0],10)).padStart(2,"0")+":"+String(parseInt(pp[1],10)||0).padStart(2,"0"); } var h=parseDurToHours(s); if(!(h>0)) return ""; var hh2=Math.floor(h), mm2=Math.round((h-hh2)*60); if(mm2===60){hh2++;mm2=0;} return String(hh2).padStart(2,"0")+":"+String(mm2).padStart(2,"0"); }
