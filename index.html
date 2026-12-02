@@ -36,13 +36,13 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 
 <!-- 1 TECHNICIEN -->
 <div class="card"><button class="toggle-btn" onclick="toggleBox('box-tech')">👨‍🔧 1. Technicien de quart <span id="arrow-box-tech">▼</span></button><div id="box-tech" class="box hidden">
-<div class="grid"><div class="tech-list"><label>Nom du technicien *</label><input id="techName" placeholder="Clique ici pour voir les noms..." autocomplete="off"><div class="suggest" id="suggest"></div><label>Ou choisir un technicien déjà ajouté</label><select id="techSelect" onchange="pickTechFromSelect()"><option value="">— Choisir un technicien —</option></select></div>
+<div class="grid"><div class="tech-list"><label>Nom du technicien *</label><input id="techName" placeholder="Clique ici pour voir les noms..." autocomplete="off"><div class="suggest" id="suggest"></div><label>Ou choisir un technicien déjà ajouté par le chef</label><select id="techSelect" onchange="pickTechFromSelect()"><option value="">— Choisir un technicien —</option></select><p style="margin:6px 0"><small>Pas de mot de passe pour les techniciens. Un nom nouveau ne peut pas démarrer de quart : c'est le chef qui ajoute les techniciens.</small></p></div>
 
 <div><label>Heure début *</label><input id="startTime" type="time" value=""></div>
 <div><label>Durée du quart (heures) *</label><input id="duration" type="number" step="0.5" placeholder="Ex : 8"></div></div>
 <button onclick="startShift()">✅ Créer / Démarrer le quart</button><span id="techMsg"></span>
 <button class="ghost mini" onclick="toggleBox('box-manage-tech')">✏️ Gérer les techniciens — ajouter / modifier / supprimer <span id="arrow-box-manage-tech">▼</span></button><div id="box-manage-tech" class="box hidden"><h3>✏️ Gérer les techniciens — ajouter / modifier / supprimer</h3>
-<p><small>Pour modifier : clique Modifier sur un nom, change le nom en haut, puis clique "Enregistrer la modification". Le nouveau nom remplace l'ancien partout, même dans les anciens relevés.</small></p>
+<p><small>Pour <b>ajouter</b> : seul le <b>chef mécanicien</b> ajoute un technicien ici (pass chef demandé). Tape le nom ici OU dans le champ « Nom du technicien » en haut (les 2 se recopient), puis clique « Enregistrer la modification ». Pour <b>modifier</b> : clique Modifier sur un nom, change le nom, puis Enregistrer.</small></p>
 <label>Nouveau nom / nom modifié</label><input id="techEditName" placeholder="Ex : Rakoto">
 <button class="orange" onclick="saveTechEdit()">💾 Enregistrer la modification</button><span id="techEditMsg"></span>
 <div id="techManage"></div>
@@ -90,7 +90,7 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 </div></div>
 
 <div class="card"><button class="toggle-btn" onclick="toggleBox('box-chef')">🔐 Chef mécanicien — mot de passe unique <span id="arrow-box-chef">▼</span></button><div id="box-chef" class="box hidden">
-<p><small>Les techniciens n'ont <b>aucun</b> mot de passe : ils peuvent parcourir toutes les rubriques et remplir les relevés. <b>Seul le chef mécanicien</b> peut modifier quelque chose dans l'appli (appareils, paramètres, techniciens, relevés déjà enregistrés, sauvegarde, réinitialisation, synchro). Son mot de passe est demandé à chaque modification.</small></p>
+<p><small>Les techniciens n'ont <b>aucun</b> mot de passe : ils peuvent parcourir toutes les rubriques et remplir les relevés. <b>Seul le chef mécanicien</b> peut modifier quelque chose dans l'appli (appareils, paramètres, techniciens, relevés déjà enregistrés, sauvegarde, réinitialisation, synchro) et <b>c'est lui seul qui ajoute les techniciens</b>. Son mot de passe est demandé à chaque modification.</small></p>
 <p><small id="chefPwState">Pass chef : non défini</small></p>
 <label>Nouveau mot de passe du chef mécanicien</label><input id="chefPwNew" type="password" placeholder="Ex : 123456">
 <button class="orange" onclick="setChefPw()">🔐 Définir / Changer le pass chef</button><span id="chefPwMsg"></span>
@@ -148,7 +148,6 @@ function setChefPw(){
 }
 function askPwFor(name,action){return askChefPw(action);}
 function needCurrentPw(action){return askChefPw(action);}
-// Liste déroulante des techniciens : le nom ajouté y figure toujours, un clic le met dans le champ Nom
 function renderTechSelect(){
   var sel=document.getElementById("techSelect"); if(!sel) return;
   var cur=sel.value;
@@ -157,7 +156,7 @@ function renderTechSelect(){
 }
 function pickTechFromSelect(){
   var sel=document.getElementById("techSelect"); if(!sel||sel.value==="") return;
-  var nm=techName(techs[parseInt(sel.value,10)]); if(nm) document.getElementById("techName").value=nm;
+  var nm=techName(techs[parseInt(sel.value,10)]); if(nm){document.getElementById("techName").value=nm; var e=document.getElementById("techEditName"); if(e) e.value=nm;}
 }
 techs=techs.map(x=>typeof x==="string"?x:x.name);
 if(!devices.length){devices=[{name:"Moteur 1",params:PARAMS.map(p=>p[0]),color:"#dc2626"},{name:"Moteur 2",params:PARAMS.map(p=>p[0]),color:"#2563eb"},{name:"Pompe eau de mer",params:["p_mer","t_mer"],color:"#059669"}];saveDevices();}
@@ -176,7 +175,9 @@ function editTech(i){if(!askPwFor(techName(techs[i]),"modifier ce technicien"))r
 function saveTechEdit(){
   if(!askChefPw("ajouter / modifier un technicien")) return;
   let n=document.getElementById("techEditName").value.trim();
-  if(!n){document.getElementById("techEditMsg").textContent=" ⚠️ Mets le nouveau nom";return;}
+  if(!n) n=document.getElementById("techName").value.trim();
+  if(!n){document.getElementById("techEditMsg").textContent=" ⚠️ Mets le nom du technicien à ajouter (en haut ou dans « Nouveau nom »)";return;}
+  document.getElementById("techEditName").value=n;
   if(editingTech<0){
     if(findTech(n)>=0){document.getElementById("techEditMsg").textContent=" ⚠️ Ce technicien existe déjà.";return;}
     techs.push(n); saveTechs();
@@ -280,8 +281,9 @@ function startShift(){
   if(!n){document.getElementById("techMsg").textContent=" ⚠️ Mets le nom du technicien (obligatoire)";document.getElementById("techName").focus();return;}
   if(!st){document.getElementById("techMsg").textContent=" ⚠️ Mets l'heure de début (obligatoire)";document.getElementById("startTime").focus();return;}
   if(!durRaw||!(dur>0)){document.getElementById("techMsg").textContent=" ⚠️ Mets la durée du quart (obligatoire)";document.getElementById("duration").focus();return;}
+  // Les techniciens n'ont pas de pass et ne peuvent pas s'ajouter eux-mêmes : le nom doit déjà avoir été ajouté par le chef
   let idx=findTech(n);
-  if(idx<0){techs.push(n);saveTechs();renderTechSelect();}
+  if(idx<0){document.getElementById("techMsg").textContent=" ⚠️ « "+n+" » n'existe pas. Demande au chef mécanicien de l'ajouter dans « Gérer les techniciens », puis recommence.";return;}
   currentShift={name:n,start:st,dur:String(dur),date:new Date().toLocaleDateString("fr-FR")};
   localStorage.setItem("cq_shift",JSON.stringify(currentShift));
   document.getElementById("currentTech").textContent=n+" - "+currentShift.date+" "+currentShift.start+" ("+currentShift.dur+"h)";
@@ -311,7 +313,7 @@ function clearShift(){
   if(!confirm("Effacer le quart en cours ? Les relevés restent dans l'historique par appareil."))return;
   clearCurrentShiftOnly(); document.getElementById("tableWrap").innerHTML="<small>Quart effacé.</small>"; updateTopStatus();
 }
-let techInput=document.getElementById("techName");techInput.addEventListener("focus",showSuggest);techInput.addEventListener("input",showSuggest);techInput.addEventListener("click",showSuggest);
+let techInput=document.getElementById("techName");techInput.addEventListener("focus",showSuggest);techInput.addEventListener("input",showSuggest);techInput.addEventListener("click",showSuggest);techInput.addEventListener("input",()=>{var e=document.getElementById("techEditName"); if(e) e.value=techInput.value;});
 function showSuggest(){let v=techInput.value.toLowerCase();let list=techs.map(techName).filter(t=>t.toLowerCase().includes(v));let s=document.getElementById("suggest");if(!list.length){s.style.display="none";return;}s.style.display="block";s.innerHTML=list.map(t=>`<div onclick="pickTechByIndex(${findTech(t)})">${t}</div>`).join("")+'<div onclick="hideSuggest()">+ Nouveau nom : taper et créer</div>';}
 function pickTechByIndex(i){techInput.value=techName(techs[i]);hideSuggest();}
 function hideSuggest(){document.getElementById("suggest").style.display="none";}
