@@ -162,7 +162,30 @@ function setDevColor(c){document.getElementById("devColor").value=c;}
 // ---------- TECHNICIENS : ajouter / modifier / supprimer ----------
 function renderTechManage(){document.getElementById("techManage").innerHTML=techs.map((t,i)=>{let tn=techName(t);return `<div class="dev"><div><b>${tn}</b><br><small>${releves.filter(r=>r.tech===tn).length} relevé(s)</small></div><div><button class="mini orange" onclick="editTech(${i})">Modifier</button><button class="mini danger" onclick="delTech(${i})">Supprimer</button></div></div>`;}).join("")||"<small>Aucun technicien pour l'instant. Crée-en un en haut.</small>";}
 function editTech(i){if(!askPwFor(techName(techs[i]),"modifier ce technicien"))return;editingTech=i;document.getElementById("techEditName").value=techName(techs[i]);document.getElementById("techName").value=techName(techs[i]);document.getElementById("techEditMsg").textContent=" ✏️ Tu modifies : "+techName(techs[i])+" — change le nom puis clique Enregistrer.";document.getElementById("techEditName").focus();}
-function saveTechEdit(){if(!needCurrentPw("modifier un technicien"))return;let n=document.getElementById("techEditName").value.trim();if(!n){document.getElementById("techEditMsg").textContent=" ⚠️ Mets le nouveau nom";return;}if(editingTech<0){if(findTech(n)<0){techs.push(n);saveTechs();}document.getElementById("techEditMsg").textContent=" ✅ Technicien ajouté : "+n;}else{let old=techName(techs[editingTech]);if(old!==n){techs[editingTech]=n;releves.forEach(r=>{if(r.tech===old)r.tech=n;});if(currentShift&&currentShift.name===old){currentShift.name=n;localStorage.setItem("cq_shift",JSON.stringify(currentShift));document.getElementById("currentTech").textContent=n;}saveTechs();saveReleves();document.getElementById("techEditMsg").textContent=" ✅ "+old+" → "+n+" (modifié partout, même dans les anciens relevés)";}else document.getElementById("techEditMsg").textContent=" Nom inchangé.";editingTech=-1;}document.getElementById("techEditName").value="";renderTechManage();renderTechList();renderTable();renderHistory();updateTopStatus();}
+function saveTechEdit(){
+  // Ajouter / modifier un technicien = modification -> pass CHEF seulement, PAS besoin de quart en cours, PAS de pass technicien.
+  if(!askChefPw("ajouter / modifier un technicien")) return;
+  let n=document.getElementById("techEditName").value.trim();
+  if(!n){document.getElementById("techEditMsg").textContent=" ⚠️ Mets le nouveau nom";return;}
+  if(editingTech<0){
+    if(findTech(n)>=0){document.getElementById("techEditMsg").textContent=" ⚠️ Ce technicien existe déjà.";return;}
+    techs.push(n); saveTechs();
+    document.getElementById("techEditMsg").textContent=" ✅ Technicien ajouté : "+n;
+  } else {
+    let old=techName(techs[editingTech]);
+    if(old!==n){
+      techs[editingTech]=n;
+      releves.forEach(r=>{if(r.tech===old)r.tech=n;});
+      if(currentShift&&currentShift.name===old){currentShift.name=n;localStorage.setItem("cq_shift",JSON.stringify(currentShift));document.getElementById("currentTech").textContent=n;}
+      saveTechs(); saveReleves();
+      document.getElementById("techEditMsg").textContent=" ✅ "+old+" → "+n+" (modifié partout, même dans les anciens relevés)";
+    } else {
+      document.getElementById("techEditMsg").textContent=" Nom inchangé.";
+    }
+    editingTech=-1;
+  }
+  document.getElementById("techEditName").value=""; renderTechManage(); renderTechList(); renderTable(); renderHistory(); updateTopStatus();
+}
 function delTech(i){let t=techName(techs[i]);if(!askPwFor(t,"supprimer ce technicien"))return;if(!confirm("Supprimer le technicien "+t+" ? Ses relevés resteront, mais avec le nom "+t+"."))return;techs.splice(i,1);if(currentShift&&currentShift.name===t){try{clearCurrentShiftOnly();}catch(e){}}if(editingTech===i)editingTech=-1;saveTechs();renderTechManage();renderTechList();}
 // ---------- PARAMETRES : ajouter / modifier / supprimer ----------
 function renderParamManage(){document.getElementById("paramManage").innerHTML=PARAMS.map((p,i)=>`<div class="dev"><div><b>${p[1]}</b><br><small>Utilisé par ${devices.filter(d=>d.params.includes(p[0])).length} appareil(s)</small></div><div><button class="mini orange" onclick="editParam(${i})">Modifier</button><button class="mini danger" onclick="delParam(${i})">Supprimer</button></div></div>`).join("")||"<small>Aucun paramètre.</small>";}
