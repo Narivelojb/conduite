@@ -155,25 +155,42 @@ let d=devices[selected];name.textContent=d.name;document.getElementById("releveF
 
 function updateTopStatus(){
   var bar=document.getElementById('topStatus'); if(!bar) return;
-  var show=false;
-  if(currentShift && currentShift.name && String(currentShift.name).trim()){
-    show=true;
-    // Quart fini ? -> on masque si fin dépassée et aucun technicien qui suit
-    try{
+  // --- Nettoyage d'un vieux quart coincé ---
+  if(currentShift){
+    var stale=false;
+    // 1) Technicien supprimé / n'existe plus dans la liste -> quart invalide
+    if(!currentShift.name || !String(currentShift.name).trim()) stale=true;
+    else if(techs && techs.length && findTech(String(currentShift.name).trim())<0) stale=true;
+    // 2) Quart d'un jour précédent SANS durée (Fin : -) -> ce n'est plus un quart en cours
+    if(!stale && currentShift.date){
+      var today=new Date().toLocaleDateString('fr-FR');
       var dur=parseFloat(currentShift.dur);
-      if(dur && currentShift.start && currentShift.date){
-        var parts=String(currentShift.date).split('/'); // jj/mm/aaaa
-        var end=new Date(parseInt(parts[2],10), parseInt(parts[1],10)-1, parseInt(parts[0],10));
-        var hm=String(currentShift.start).split(':'); end.setHours(parseInt(hm[0],10)||0, parseInt(hm[1],10)||0, 0, 0);
-        end.setMinutes(end.getMinutes()+dur*60);
-        if(new Date() > end) show=false;
-      }
-    }catch(e){}
+      if(currentShift.date!==today && !(dur>0)) stale=true;
+    }
+    // 3) Quart avec durée et heure de fin dépassée -> terminé
+    if(!stale){
+      try{
+        var dur2=parseFloat(currentShift.dur);
+        if(dur2>0 && currentShift.start && currentShift.date){
+          var parts=String(currentShift.date).split('/');
+          var end=new Date(parseInt(parts[2],10), parseInt(parts[1],10)-1, parseInt(parts[0],10));
+          var hm=String(currentShift.start).split(':'); end.setHours(parseInt(hm[0],10)||0, parseInt(hm[1],10)||0, 0, 0);
+          end.setMinutes(end.getMinutes()+dur2*60);
+          if(new Date() > end) stale=true;
+        }
+      }catch(e){}
+    }
+    if(stale){
+      currentShift=null;
+      try{localStorage.removeItem('cq_shift');}catch(e){}
+      try{document.getElementById('currentTech').textContent='';}catch(e){}
+      try{document.getElementById('endTime').textContent='-';}catch(e){}
+      try{document.getElementById('remaining').textContent='-';}catch(e){}
+    }
   }
-  // Noms vides / aucun technicien -> on masque
-  if(!techs || !techs.length) { /* on garde show si un quart actif existe, sinon masqué */ if(!show) show=false; }
+  var show = !!(currentShift && currentShift.name && String(currentShift.name).trim());
   bar.style.display = show ? '' : 'none';
-  if(show && currentShift) document.getElementById('currentTech').textContent = currentShift.name + (currentShift.date ? ' - '+currentShift.date+' '+ (currentShift.start||'') + ' ('+(currentShift.dur||'?')+'h)' : '');
+  if(show) document.getElementById('currentTech').textContent = currentShift.name + (currentShift.date ? ' - '+currentShift.date+' '+ (currentShift.start||'') + ' ('+(currentShift.dur||'?')+'h)' : '');
 }
 function calcEnd(){let st=document.getElementById("startTime").value,dur=parseFloat(document.getElementById("duration").value);if(!st||!dur){document.getElementById("endTime").textContent="-";return;}let [h,m]=st.split(":").map(Number);let d=new Date();d.setHours(h,m,0,0);d.setMinutes(d.getMinutes()+dur*60);document.getElementById("endTime").textContent=d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});}
 document.getElementById("startTime").addEventListener("change",calcEnd);document.getElementById("duration").addEventListener("input",calcEnd);
