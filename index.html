@@ -66,13 +66,13 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <div id="paramManage"></div>
 </div></div></div>
 
-<!-- 3 RELEVE -->
-<div class="card"><button class="toggle-btn" onclick="toggleBox('box-releve')">📝 3. Relevé <span id="arrow-box-releve">▼</span></button><div id="box-releve" class="box hidden">
+<!-- 3 RELEVÉ DES PARAMÈTRES -->
+<div class="card"><button class="toggle-btn" onclick="toggleBox('box-releve')">📝 3. Relevé des paramètres <span id="arrow-box-releve">▼</span></button><div id="box-releve" class="box hidden">
 <p style="font-size:20px"><b>Appareil : <span id="selectedName">👆 Clique d'abord sur un appareil (onglet 2)</span></b></p>
 <label>Heure du relevé</label><input id="releveTime" type="time">
 <div id="releveFields" class="grid"></div>
 <label>Remarque</label><input id="remarque" placeholder="Optionnel">
-<button onclick="saveReleve()">✅ Enregistrer le relevé</button><span id="saveMsg"></span>
+<button onclick="saveReleve()">✅ Enregistrer le relevé des paramètres</button><span id="saveMsg"></span>
 <h3>Tableau du quart en cours</h3><div id="tableWrap"></div>
 </div></div>
 
@@ -103,7 +103,7 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <button onclick="document.getElementById('importFile').click()">📂 Restaurer une sauvegarde</button><input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
 <button class="danger" onclick="resetAllData()">🗑️ Réinitialiser toutes les données</button><span id="saveDataMsg"></span>
 <hr><h3>🔄 Synchronisation entre appareils</h3>
-<p><small>Le contenu est caché et verrouillé. Clique pour louvrir avec le mot de passe du chef mécanicien.</small></p>
+<p><small>Le contenu est caché et verrouillé. Clique pour l'ouvrir avec le mot de passe du chef mécanicien.</small></p>
 <button type="button" class="ghost" onclick="showCarnetSync()">Voir la synchronisation</button>
 <div id="carnetSyncPanel" class="box hidden" style="margin-top:12px">
 <p><small>Ne touche pas à ce code si la synchro marche déjà.</small></p>
@@ -140,7 +140,6 @@ function parseDurToHours(v){ if(v==null) return NaN; var s=String(v).trim(); if(
 function durToTimeStr(v){ if(v==null) return ""; var s=String(v).trim(); if(!s) return ""; if(s.indexOf(":")>=0){ var pp=s.split(":"); return String(parseInt(pp[0],10)).padStart(2,"0")+":"+String(parseInt(pp[1],10)||0).padStart(2,"0"); } var h=parseDurToHours(s); if(!(h>0)) return ""; var hh2=Math.floor(h), mm2=Math.round((h-hh2)*60); if(mm2===60){hh2++;mm2=0;} return String(hh2).padStart(2,"0")+":"+String(mm2).padStart(2,"0"); }
 function formatDur(v){ var s=durToTimeStr(v); if(!s) return "?"; var pp=s.split(":"); return parseInt(pp[0],10)+"h"+pp[1]; }
 function lockChef(){ window.__techEditVisible=false; if(window.__chefTimer){ clearTimeout(window.__chefTimer); window.__chefTimer=null; } updateTechEditVisibility(); renderTechManage(); }
-// Pass chef MASQUÉ : fenêtre de l'appli avec champ type=password (●●●●), jamais la fenêtre du navigateur qui affichait le pass en clair
 function askChefPw(action){
   return new Promise(function(resolve){
     var stored=chefPwGet();
