@@ -29,6 +29,27 @@ canvas.graph{width:100%;height:280px;background:var(--card);border:1px solid var
 .mini{padding:8px 12px;font-size:14px}
 @media print{button,.no-print,.toggle-btn{display:none!important}.box,.hidden{display:block!important}}
 footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28px}</style></head><body class="dark">
+<div id="chefPwModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center">
+<div style="background:#fff;padding:18px;border-radius:12px;max-width:360px;width:92%;box-shadow:0 10px 30px rgba(0,0,0,.35)">
+<h3 id="chefPwModalTitle" style="margin-top:0">🔐 Mot de passe du chef mécanicien</h3>
+<p id="chefPwModalText" style="margin:6px 0"></p>
+<div style="display:flex;gap:6px"><input id="chefPwModalInput" type="password" placeholder="Pass chef" autocomplete="off" style="flex:1"><button type="button" class="mini" onclick="toggleChefPwModalEye()" title="Afficher / masquer">👁️</button></div>
+<p id="chefPwModalErr" style="color:#c00;min-height:1.2em;margin:6px 0"></p>
+<div style="display:flex;gap:8px"><button class="orange" onclick="chefPwModalOk()">OK</button><button class="ghost" onclick="chefPwModalCancel()">Annuler</button></div>
+</div>
+</div>
+<style>
+@media print {
+  body * { visibility: hidden; }
+  #reportPrintView, #reportPrintView * { visibility: visible; }
+  #reportPrintView { display: block !important; position: absolute; left: 0; top: 0; width: 100%; border: none !important; margin: 0 !important; }
+  #reportPrintView .no-print { display: none !important; }
+}
+</style>
+<script>
+/* Secours : ouvre / ferme les rubriques meme si le script principal a un probleme. */
+function toggleBox(id){ try{ var box=document.getElementById(id); if(!box) return; var arrow=document.getElementById("arrow-"+id); var wasHidden=box.classList.contains("hidden"); box.classList.toggle("hidden"); if(arrow) arrow.textContent=wasHidden?"▲":"▼"; }catch(e){} }
+</script>
 <header><h1>Relevé des paramètres</h1><div id="bottomNameHeader" style="text-align:center;font-size:19px;margin-top:2px"><span id="bottomNameText"></span></div><div><button class="ghost" id="btnInstall" style="display:none">📲 Installer l'appli</button><button class="ghost" onclick="toggleTheme()">🌙 Sombre / ☀️ Clair</button></div></header>
 <div class="wrap">
 <div class="status" id="topStatus" style="display:none">👨‍🔧 <b>Technicien actuel :</b> <span id="currentTech">Aucun</span> &nbsp;|&nbsp; <b>Fin :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Restant :</b> <span id="remaining">-</span> <button class="mini danger" onclick="endShift()" style="margin-left:10px">🛑 Fin de quart</button></div>
@@ -132,28 +153,12 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 
 <div class="card no-print"><button onclick="window.print()">🖨️ Imprimer / PDF</button> <button class="danger" onclick="clearShift()">Effacer le quart en cours</button></div>
 </div>
-<div id="chefPwModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center">
-<div style="background:#fff;padding:18px;border-radius:12px;max-width:360px;width:92%;box-shadow:0 10px 30px rgba(0,0,0,.35)">
-<h3 id="chefPwModalTitle" style="margin-top:0">🔐 Mot de passe du chef mécanicien</h3>
-<p id="chefPwModalText" style="margin:6px 0"></p>
-<div style="display:flex;gap:6px"><input id="chefPwModalInput" type="password" placeholder="Pass chef" autocomplete="off" style="flex:1"><button type="button" class="mini" onclick="toggleChefPwModalEye()" title="Afficher / masquer">👁️</button></div>
-<p id="chefPwModalErr" style="color:#c00;min-height:1.2em;margin:6px 0"></p>
-<div style="display:flex;gap:8px"><button class="orange" onclick="chefPwModalOk()">OK</button><button class="ghost" onclick="chefPwModalCancel()">Annuler</button></div>
-</div>
-</div>
-<style>
-@media print {
-  body * { visibility: hidden; }
-  #reportPrintView, #reportPrintView * { visibility: visible; }
-  #reportPrintView { display: block !important; position: absolute; left: 0; top: 0; width: 100%; border: none !important; margin: 0 !important; }
-  #reportPrintView .no-print { display: none !important; }
-}
-</style>
 <script>
-let PARAMS=JSON.parse(localStorage.getItem("cq_params")||"null")||[["tours","Tours moteur (tr/min)"],["ed_basse","Temp eau douce basse (°C)"],["ed_haute","Temp eau douce haute (°C)"],["t_huile","Temp huile (°C)"],["p_huile","Pression huile (bar)"],["p_mer","Pression eau de mer (bar)"],["t_mer","Temp eau de mer (°C)"]];
-let devices=JSON.parse(localStorage.getItem("cq_devices")||"[]");
-let releves=JSON.parse(localStorage.getItem("cq_releves")||"[]");
-let techs=JSON.parse(localStorage.getItem("cq_techs")||"[]");
+function loadJSON(k,f){ try{ var v=JSON.parse(localStorage.getItem(k)||"null"); return (v==null?f:v); }catch(e){ try{ localStorage.removeItem(k); }catch(_){} return f; } }
+let PARAMS=loadJSON("cq_params",[["tours","Tours moteur (tr/min)"],["ed_basse","Temp eau douce basse (°C)"],["ed_haute","Temp eau douce haute (°C)"],["t_huile","Temp huile (°C)"],["p_huile","Pression huile (bar)"],["p_mer","Pression eau de mer (bar)"],["t_mer","Temp eau de mer (°C)"]]);
+let devices=loadJSON("cq_devices",[]);
+let releves=loadJSON("cq_releves",[]);
+let techs=loadJSON("cq_techs",[]);
 let selected=null, editing=null, editingTech=-1, editingParam=null, currentShift=null;
 function techName(x){return typeof x==="string"?x:x.name;}
 function techPw(x){return "";}
@@ -179,7 +184,7 @@ async function saveBottomName(){
   if(msg) msg.textContent = v ? " ✅ Nom sous le titre enregistré : "+v+" — le pass sera redemandé pour le prochain changement." : " ✅ Nom sous le titre effacé.";
 }
 /* ---------- Rapports de fin de quart (PDF) ---------- */
-let endReports=JSON.parse(localStorage.getItem("cq_reports")||"[]");
+let endReports=loadJSON("cq_reports",[]);
 function saveEndReports(){localStorage.setItem("cq_reports",JSON.stringify(endReports));try{if(window.__pushCloud)window.__pushCloud();}catch(e){}}
 function minutesOf(hhmm){ if(!hhmm) return NaN; var p=String(hhmm).split(":"); return (parseInt(p[0],10)||0)*60 + (parseInt(p[1],10)||0); }
 function addDaysFr(dateStr,n){ try{ var p=String(dateStr).split("/"); var d=new Date(parseInt(p[2],10),parseInt(p[1],10)-1,parseInt(p[0],10)); d.setDate(d.getDate()+n); return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear(); }catch(e){ return dateStr; } }
@@ -574,9 +579,9 @@ function hideSuggest(){document.getElementById("suggest").style.display="none";}
 document.addEventListener("click",e=>{if(!e.target.closest(".tech-list"))hideSuggest();});
 document.getElementById("releveTime").value=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 renderChecks();renderDevices();renderReleveFields();renderTable();renderTechList();renderTechManage();renderParamManage();
-let savedShift=JSON.parse(localStorage.getItem("cq_shift")||"null");
+let savedShift=loadJSON("cq_shift",null);
 if(savedShift){ currentShift=savedShift; if(!shiftEndDate() || new Date()>=shiftEndDate()){ try{ if(shiftEndDate() && new Date()>=shiftEndDate()) generateReportForShift(savedShift); }catch(e){} clearCurrentShiftOnly(); } else { document.getElementById("currentTech").textContent=savedShift.name+" - "+savedShift.date; try{if(savedShift.start)document.getElementById("startTime").value=savedShift.start;}catch(e){} try{if(savedShift.dur)document.getElementById("duration").value=durToTimeStr(savedShift.dur);}catch(e){} } }
 updateTopStatus(); renderBottomName(); updateChefPwState(); renderEndReports(); updateTopStatus();
 setInterval(()=>{updateTopStatus();maybeGenerateEndReport();let st=document.getElementById("startTime").value,dur=parseDurToHours(document.getElementById("duration").value);if(!st||!dur){document.getElementById("remaining").textContent="-";return;}let [h,m]=st.split(":").map(Number);let now=new Date();let end=new Date();end.setHours(h,m,0,0);end.setMinutes(end.getMinutes()+dur*60);let diff=end-now;if(diff<=0){document.getElementById("remaining").textContent="Quart terminé";return;}let hh=Math.floor(diff/3600000),mm=Math.floor((diff%3600000)/60000),ss=Math.floor((diff%60000)/1000);document.getElementById("remaining").textContent=hh+"h "+String(mm).padStart(2,"0")+"min "+String(ss).padStart(2,"0")+"s";},1000);
 function graphParamOptions(){let di=parseInt(document.getElementById("graphDev").value||"0");let d=devices[di];if(!d)return;let sel=document.getElementById("graphParam");let old=sel.value;sel.innerHTML=d.params.map(k=>{let f=PARAMS.find(p=>p[0]===k);return `<option value="${k}">${f?f[1]:k}</option>`}).join("");if(d.params.includes(old))sel.value=old;}
-function renderGraph(){let devSel=document.getElementById("graphDev");if(!devSel||!devices.length)return;let di=parseInt(devSel.value||"0");if(!devices[di])di=0;devSel.value=di;graphParamOptions();let d=devices[di];let param=document.getElementById("graphParam").value||d.params[0];let col=devColorOf(d,di);let label=PARAMS.find(p=>p[0]===param);document.getElementById("graphTitle").innerHTML='<span class="dot" style="background:'+col+'"></span>'+d.name+' — '+(label?label[1]:param);let list=releves.filter(r=>r.device===d.name&&r.vals[param]!==undefined).slice().reverse();let canvas=document.getElementById("graphCanvas");let ctx=canvas.getContext("2d");let W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);if(!list.length){ctx.fillStyle="#888";ctx.font="18px Arial";ctx.fillText("Aucun relevé pour ce paramètre pour l'instant.",20,40);document.getEl
+function renderGraph(){let devSel=document.getElementById("graphDev");if(!devSel||!devices.length)return;let di=parseInt(devSel.value||"0");if(!devices[di])di=0;devSel.value=di;graphParamOptions();let d=devices[di];let param=document.getElementById("graphParam").value||d.params[0];let col=devColorOf(d,di);let label=PARAMS.find(p=>p[0]===param);document.getElementById("graphTitle").innerHTML='<span class="dot" style="background:'+col+'"></span>'+d.name+' — '+(label?label[1]
