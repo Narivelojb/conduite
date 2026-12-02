@@ -42,8 +42,9 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <div><label>Durée du quart (heures) *</label><input id="duration" type="number" step="0.5" placeholder="Ex : 8"></div></div>
 <button onclick="startShift()">✅ Créer / Démarrer le quart</button><span id="techMsg"></span>
 <button class="ghost mini" onclick="toggleBox('box-manage-tech')">✏️ Gérer les techniciens — ajouter / modifier / supprimer <span id="arrow-box-manage-tech">▼</span></button><div id="box-manage-tech" class="box hidden"><h3>✏️ Gérer les techniciens — ajouter / modifier / supprimer</h3>
-<p><small>Pour <b>ajouter</b> : seul le <b>chef mécanicien</b> ajoute un technicien ici (pass chef demandé). Tape le nom ici OU dans le champ « Nom du technicien » en haut (les 2 se recopient), puis clique « Enregistrer la modification ». Pour <b>modifier</b> : clique Modifier sur un nom, change le nom, puis Enregistrer.</small></p>
+<p><small>Pour <b>ajouter</b> : seul le <b>chef mécanicien</b> ajoute un technicien ici. Tape le nom ici OU dans le champ « Nom du technicien » en haut (les 2 se recopient), tape le <b>pass chef</b> dans le champ prévu, puis clique « Enregistrer la modification ». Pour <b>modifier</b> : clique Modifier sur un nom, change le nom, puis Enregistrer.</small></p>
 <label>Nouveau nom / nom modifié</label><input id="techEditName" placeholder="Ex : Rakoto">
+<label>Pass du chef mécanicien *</label><input id="techChefPw" type="password" placeholder="Tape ici le pass chef, puis Enregistrer">
 <button class="orange" onclick="saveTechEdit()">💾 Enregistrer la modification</button><span id="techEditMsg"></span>
 <div id="techManage"></div>
 </div></div></div>
@@ -173,29 +174,45 @@ function setDevColor(c){document.getElementById("devColor").value=c;}
 function renderTechManage(){renderTechSelect();document.getElementById("techManage").innerHTML=techs.map((t,i)=>{let tn=techName(t);return `<div class="dev"><div><b>${tn}</b><br><small>${releves.filter(r=>r.tech===tn).length} relevé(s)</small></div><div><button class="mini orange" onclick="editTech(${i})">Modifier</button><button class="mini danger" onclick="delTech(${i})">Supprimer</button></div></div>`;}).join("")||"<small>Aucun technicien pour l'instant. Crée-en un en haut.</small>";}
 function editTech(i){if(!askPwFor(techName(techs[i]),"modifier ce technicien"))return;editingTech=i;document.getElementById("techEditName").value=techName(techs[i]);document.getElementById("techName").value=techName(techs[i]);document.getElementById("techEditMsg").textContent=" ✏️ Tu modifies : "+techName(techs[i])+" — change le nom puis clique Enregistrer.";document.getElementById("techEditName").focus();}
 function saveTechEdit(){
-  if(!askChefPw("ajouter / modifier un technicien")) return;
-  let n=document.getElementById("techEditName").value.trim();
-  if(!n) n=document.getElementById("techName").value.trim();
-  if(!n){document.getElementById("techEditMsg").textContent=" ⚠️ Mets le nom du technicien à ajouter (en haut ou dans « Nouveau nom »)";return;}
-  document.getElementById("techEditName").value=n;
-  if(editingTech<0){
-    if(findTech(n)>=0){document.getElementById("techEditMsg").textContent=" ⚠️ Ce technicien existe déjà.";return;}
-    techs.push(n); saveTechs();
-    document.getElementById("techEditMsg").textContent=" ✅ Technicien ajouté : "+n;
-  } else {
-    let old=techName(techs[editingTech]);
-    if(old!==n){
-      techs[editingTech]=n;
-      releves.forEach(r=>{if(r.tech===old)r.tech=n;});
-      if(currentShift&&currentShift.name===old){currentShift.name=n;localStorage.setItem("cq_shift",JSON.stringify(currentShift));document.getElementById("currentTech").textContent=n;}
-      saveTechs(); saveReleves();
-      document.getElementById("techEditMsg").textContent=" ✅ "+old+" → "+n+" (modifié partout, même dans les anciens relevés)";
+  try{
+    var msgEl=document.getElementById("techEditMsg");
+    var pwField=document.getElementById("techChefPw");
+    var pwTyped=pwField ? pwField.value.trim() : "";
+    var stored=chefPwGet();
+    if(!stored){
+      if(!pwTyped){ msgEl.textContent=" ⚠️ Tape d'abord le pass chef dans le champ « Pass du chef mécanicien » (il sera créé)."; return; }
+      chefPwSet(pwTyped); window.__chefOK=true;
     } else {
-      document.getElementById("techEditMsg").textContent=" Nom inchangé.";
+      if(!pwTyped){ msgEl.textContent=" ⚠️ Tape le pass du chef mécanicien dans le champ prévu, puis reclique Enregistrer."; return; }
+      if(pwTyped!==stored){ msgEl.textContent=" ❌ Pass chef faux. L'ajout n'a pas eu lieu."; return; }
+      window.__chefOK=true;
     }
-    editingTech=-1;
+    if(pwField) pwField.value="";
+    let n=document.getElementById("techEditName").value.trim();
+    if(!n) n=document.getElementById("techName").value.trim();
+    if(!n){ msgEl.textContent=" ⚠️ Mets le nom du technicien à ajouter (en haut ou dans « Nouveau nom »)"; return; }
+    document.getElementById("techEditName").value=n;
+    if(editingTech<0){
+      if(findTech(n)>=0){ msgEl.textContent=" ⚠️ Ce technicien existe déjà."; return; }
+      techs.push(n); saveTechs();
+      msgEl.textContent=" ✅ Technicien ajouté : "+n;
+    } else {
+      let old=techName(techs[editingTech]);
+      if(old!==n){
+        techs[editingTech]=n;
+        releves.forEach(r=>{if(r.tech===old)r.tech=n;});
+        if(currentShift&&currentShift.name===old){currentShift.name=n;localStorage.setItem("cq_shift",JSON.stringify(currentShift));document.getElementById("currentTech").textContent=n;}
+        saveTechs(); saveReleves();
+        msgEl.textContent=" ✅ "+old+" → "+n+" (modifié partout, même dans les anciens relevés)";
+      } else {
+        msgEl.textContent=" Nom inchangé.";
+      }
+      editingTech=-1;
+    }
+    document.getElementById("techEditName").value=""; renderTechManage(); renderTechList(); renderTechSelect(); renderTable(); renderHistory(); updateTopStatus();
+  }catch(err){
+    var m2=document.getElementById("techEditMsg"); if(m2) m2.textContent=" ❌ Erreur : "+(err&&err.message?err.message:err);
   }
-  document.getElementById("techEditName").value=""; renderTechManage(); renderTechList(); renderTechSelect(); renderTable(); renderHistory(); updateTopStatus();
 }
 function delTech(i){let t=techName(techs[i]);if(!askPwFor(t,"supprimer ce technicien"))return;if(!confirm("Supprimer le technicien "+t+" ? Ses relevés resteront, mais avec le nom "+t+"."))return;techs.splice(i,1);if(currentShift&&currentShift.name===t){try{clearCurrentShiftOnly();}catch(e){}}if(editingTech===i)editingTech=-1;saveTechs();renderTechSelect();renderTechManage();renderTechList();}
 // ---------- PARAMETRES : ajouter / modifier / supprimer ----------
@@ -281,7 +298,6 @@ function startShift(){
   if(!n){document.getElementById("techMsg").textContent=" ⚠️ Mets le nom du technicien (obligatoire)";document.getElementById("techName").focus();return;}
   if(!st){document.getElementById("techMsg").textContent=" ⚠️ Mets l'heure de début (obligatoire)";document.getElementById("startTime").focus();return;}
   if(!durRaw||!(dur>0)){document.getElementById("techMsg").textContent=" ⚠️ Mets la durée du quart (obligatoire)";document.getElementById("duration").focus();return;}
-  // Les techniciens n'ont pas de pass et ne peuvent pas s'ajouter eux-mêmes : le nom doit déjà avoir été ajouté par le chef
   let idx=findTech(n);
   if(idx<0){document.getElementById("techMsg").textContent=" ⚠️ « "+n+" » n'existe pas. Demande au chef mécanicien de l'ajouter dans « Gérer les techniciens », puis recommence.";return;}
   currentShift={name:n,start:st,dur:String(dur),date:new Date().toLocaleDateString("fr-FR")};
