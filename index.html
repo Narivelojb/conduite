@@ -173,6 +173,22 @@ function unlockTechEdit(){
   if(window.__chefTimer) clearTimeout(window.__chefTimer);
   window.__chefTimer=setTimeout(function(){ window.__techEditVisible=false; updateTechEditVisibility(); renderTechManage(); var mm=document.getElementById("techUnlockMsg"); if(mm) mm.textContent=" 🔒 Boutons masqués (60 s). Retape le pass chef."; }, 60000);
 }
+// Clic sur « + Nouveau nom » dans le champ Nom du technicien : on va DIRECTEMENT dans l'ajout, comme si le chef ajoutait
+function goToAddTech(){
+  hideSuggest();
+  var typed="";
+  try{ typed=document.getElementById("techName").value.trim(); }catch(e){}
+  editingTech=-1;
+  var box=document.getElementById("box-manage-tech");
+  if(box && box.classList.contains("hidden")){ try{ toggleBox("box-manage-tech"); }catch(e){ box.classList.remove("hidden"); } }
+  var nameField=document.getElementById("techEditName");
+  if(nameField){ nameField.value=typed; }
+  var msg=document.getElementById("techEditMsg");
+  if(msg){ msg.textContent = typed ? " ✍️ Ajout de « "+typed+" » : tape le pass chef, puis Enregistrer." : " ✍️ Tape le nouveau nom, puis le pass chef, puis Enregistrer."; }
+  try{ box.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){}
+  var pwField=document.getElementById("techUnlockPw");
+  if(pwField){ setTimeout(function(){ pwField.focus(); }, 300); }
+}
 techs=techs.map(x=>typeof x==="string"?x:x.name);
 if(!devices.length){devices=[{name:"Moteur 1",params:PARAMS.map(p=>p[0]),color:"#dc2626"},{name:"Moteur 2",params:PARAMS.map(p=>p[0]),color:"#2563eb"},{name:"Pompe eau de mer",params:["p_mer","t_mer"],color:"#059669"}];saveDevices();}
 function toggleTheme(){document.body.classList.toggle("dark");localStorage.setItem("cq_theme",document.body.classList.contains("dark")?"dark":"light")}
@@ -196,22 +212,13 @@ function saveTechEdit(){
   try{
     if(!window.__techEditVisible){ document.getElementById("techEditMsg").textContent=" ⚠️ Tape d'abord le pass chef dans « Montrer les boutons », puis Enregistrer."; return; }
     var msgEl=document.getElementById("techEditMsg");
-    var pwField=document.getElementById("techChefPw");
-    var pwTyped=pwField ? pwField.value.trim() : "";
-    var stored=chefPwGet();
-    if(!stored){
-      if(!pwTyped){ msgEl.textContent=" ⚠️ Tape d'abord le pass chef dans le champ « Pass du chef mécanicien » (il sera créé)."; return; }
-      chefPwSet(pwTyped);
-    } else {
-      if(!pwTyped){ msgEl.textContent=" ⚠️ Tape le pass du chef mécanicien dans le champ prévu, puis reclique Enregistrer."; return; }
-      if(pwTyped!==stored){ msgEl.textContent=" ❌ Pass chef faux. L'ajout n'a pas eu lieu."; return; }
-    }
-    if(pwField) pwField.value="";
+    var isAdd = (editingTech<0);
+    if(!askChefPw(isAdd ? "ajouter un technicien" : "modifier un technicien")) return;
     let n=document.getElementById("techEditName").value.trim();
     if(!n) n=document.getElementById("techName").value.trim();
     if(!n){ msgEl.textContent=" ⚠️ Mets le nom du technicien à ajouter (en haut ou dans « Nouveau nom »)"; return; }
     document.getElementById("techEditName").value=n;
-    if(editingTech<0){
+    if(isAdd){
       if(findTech(n)>=0){ msgEl.textContent=" ⚠️ Ce technicien existe déjà."; return; }
       techs.push(n); saveTechs();
       msgEl.textContent=" ✅ Technicien ajouté : "+n+" — 🔒 boutons masqués, le pass sera redemandé pour la prochaine action.";
@@ -345,7 +352,7 @@ function clearShift(){
   clearCurrentShiftOnly(); document.getElementById("tableWrap").innerHTML="<small>Quart effacé.</small>"; updateTopStatus();
 }
 let techInput=document.getElementById("techName");techInput.addEventListener("focus",showSuggest);techInput.addEventListener("input",showSuggest);techInput.addEventListener("click",showSuggest);techInput.addEventListener("input",()=>{var e=document.getElementById("techEditName"); if(e) e.value=techInput.value;});
-function showSuggest(){let v=techInput.value.toLowerCase();let list=techs.map(techName).filter(t=>t.toLowerCase().includes(v));let s=document.getElementById("suggest");if(!list.length){s.style.display="none";return;}s.style.display="block";s.innerHTML=list.map(t=>`<div onclick="pickTechByIndex(${findTech(t)})">${t}</div>`).join("")+'<div onclick="hideSuggest()">+ Nouveau nom : taper et créer</div>';}
+function showSuggest(){let v=techInput.value.toLowerCase();let list=techs.map(techName).filter(t=>t.toLowerCase().includes(v));let s=document.getElementById("suggest");s.style.display="block";s.innerHTML=list.map(t=>`<div onclick="pickTechByIndex(${findTech(t)})">${t}</div>`).join("")+'<div onclick="goToAddTech()">+ Nouveau nom : taper et créer</div>';}
 function pickTechByIndex(i){techInput.value=techName(techs[i]);hideSuggest();}
 function hideSuggest(){document.getElementById("suggest").style.display="none";}
 document.addEventListener("click",e=>{if(!e.target.closest(".tech-list"))hideSuggest();});
