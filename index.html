@@ -31,7 +31,7 @@ canvas.graph{width:100%;height:280px;background:var(--card);border:1px solid var
 footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28px}</style></head><body class="dark">
 <header><h1>📒 Journal Machine</h1><div><button class="ghost" id="btnInstall" style="display:none">📲 Installer l'appli</button><button class="ghost" onclick="toggleTheme()">🌙 Sombre / ☀️ Clair</button></div></header>
 <div class="wrap">
-<div class="status" id="topStatus">👨‍🔧 <b>Technicien actuel :</b> <span id="currentTech">Aucun</span> &nbsp;|&nbsp; <b>Fin :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Restant :</b> <span id="remaining">-</span> <button class="mini danger" onclick="endShift()" style="margin-left:10px">🛑 Fin de quart</button></div>
+<div class="status" id="topStatus" style="display:none">👨‍🔧 <b>Technicien actuel :</b> <span id="currentTech">Aucun</span> &nbsp;|&nbsp; <b>Fin :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Restant :</b> <span id="remaining">-</span> <button class="mini danger" onclick="endShift()" style="margin-left:10px">🛑 Fin de quart</button></div>
 <p><small>👆 Tout est masqué. Clique sur un bouton pour ouvrir, reclique pour refermer.</small></p>
 
 <!-- 1 TECHNICIEN -->
@@ -42,7 +42,7 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <div><label>Durée du quart (heures) *</label><input id="duration" type="number" step="0.5" placeholder="Ex : 8"></div></div>
 <button onclick="startShift()">✅ Créer / Démarrer le quart</button><span id="techMsg"></span>
 <button class="ghost mini" onclick="toggleBox('box-manage-tech')">✏️ Gérer les techniciens — ajouter / modifier / supprimer <span id="arrow-box-manage-tech">▼</span></button><div id="box-manage-tech" class="box hidden"><h3>✏️ Gérer les techniciens — ajouter / modifier / supprimer</h3>
-<p><small>Pour <b>ajouter</b> : seul le <b>chef mécanicien</b> ajoute un technicien ici. Il tape son pass, puis Enregistrer — et pour <b>chaque</b> action suivante (un 2e ajout, une suppression juste après...), le pass est <b>redemandé</b>. Pour <b>modifier</b> : clique Modifier (pass redemandé), change le nom, puis Enregistrer (pass redemandé). Les techniciens en quart <b>remplissent seulement les paramètres</b> : aucune modification, aucune suppression.</small></p>
+<p><small>Pour <b>ajouter</b> : seul le <b>chef mécanicien</b> ajoute un technicien ici. Il tape son pass, puis Enregistrer — et pour <b>chaque</b> action suivante, le pass est <b>redemandé</b>. Les techniciens en quart <b>remplissent seulement les paramètres</b> : aucune modification, aucune suppression.</small></p>
 <div id="techUnlockBox"><label>🔐 Pass chef pour modifier la liste des techniciens — demandé à chaque action</label><input id="techUnlockPw" type="password" placeholder="Pass chef uniquement"><button class="orange" onclick="unlockTechEdit()">🔐 Montrer les boutons (chef)</button><span id="techUnlockMsg"></span><p style="margin:6px 0"><small>Le pass chef est demandé <b>à chaque action</b> : ajouter, puis supprimer juste après = le pass est redemandé. Aucune action ne reste ouverte après un pass.</small></p></div>
 <div id="techEditForm" style="display:none"><label>Nouveau nom / nom modifié</label><input id="techEditName" placeholder="Ex : Rakoto">
 <button class="orange" onclick="saveTechEdit()">💾 Enregistrer la modification</button></div><span id="techEditMsg"></span>
@@ -91,7 +91,7 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 </div></div>
 
 <div class="card"><button class="toggle-btn" onclick="toggleBox('box-chef')">🔐 Chef mécanicien — mot de passe unique <span id="arrow-box-chef">▼</span></button><div id="box-chef" class="box hidden">
-<p><small>Les techniciens n'ont <b>aucun</b> mot de passe : ils peuvent parcourir toutes les rubriques et remplir les relevés. <b>Seul le chef mécanicien</b> peut modifier quelque chose dans l'appli (appareils, paramètres, techniciens, relevés déjà enregistrés, sauvegarde, réinitialisation, synchro) et <b>c'est lui seul qui ajoute les techniciens</b>. Son mot de passe est demandé <b>à chaque action, même si la précédente vient d'être faite</b> : il n'ouvre jamais une session.</small></p>
+<p><small>Les techniciens n'ont <b>aucun</b> mot de passe : ils peuvent parcourir toutes les rubriques et remplir les relevés. <b>Seul le chef mécanicien</b> peut modifier quelque chose dans l'appli et <b>c'est lui seul qui ajoute les techniciens</b>. Son mot de passe est demandé <b>à chaque action</b> : il n'ouvre jamais une session.</small></p>
 <p><small id="chefPwState">Pass chef : non défini</small></p>
 <label>Nouveau mot de passe du chef mécanicien</label><input id="chefPwNew" type="password" placeholder="Ex : 123456">
 <button class="orange" onclick="setChefPw()">🔐 Définir / Changer le pass chef</button><span id="chefPwMsg"></span>
@@ -127,7 +127,6 @@ function techPw(x){return "";}
 function findTech(n){return techs.findIndex(x=>techName(x)===n);}
 function chefPwGet(){try{return localStorage.getItem("cq_chef_pw")||"";}catch(e){return "";}}
 function chefPwSet(v){try{localStorage.setItem("cq_chef_pw",v);}catch(e){} try{if(window.__pushCloud)window.__pushCloud();}catch(e){} updateChefPwState();}
-// RÈGLE : le pass chef est redemandé À CHAQUE ACTION. Aucun drapeau "déverrouillé" ne survit à une action.
 function lockChef(){ window.__techEditVisible=false; if(window.__chefTimer){ clearTimeout(window.__chefTimer); window.__chefTimer=null; } updateTechEditVisibility(); renderTechManage(); }
 function askChefPw(action){
   var stored=chefPwGet();
@@ -136,7 +135,6 @@ function askChefPw(action){
     if(created===null||!created.trim()){alert("Modification annulée : il faut le mot de passe du chef mécanicien.");return false;}
     chefPwSet(created.trim()); return true;
   }
-  // Pas de session : on redemande le pass à chaque fois, même si le chef vient de modifier quelque chose
   var pw=prompt("🔐 Mot de passe du CHEF MÉCANICIEN pour : "+action+" (demandé à chaque action)");
   if(pw===null) return false;
   if(pw!==stored){alert("Mot de passe chef faux. Seul le chef mécanicien peut modifier.");return false;}
@@ -166,8 +164,8 @@ function unlockTechEdit(){
     if(pwTyped!==stored){ msg.textContent=" ❌ Pass chef faux. Seul le chef peut modifier la liste."; return; }
   }
   if(pwField) pwField.value="";
-  window.__techEditVisible=true; // simple affichage des boutons, PAS une autorisation : chaque clic redemandera le pass
-  msg.textContent=" ✅ Boutons affichés — attention : chaque clic sur Modifier / Supprimer / Enregistrer redemandera le pass.";
+  window.__techEditVisible=true;
+  msg.textContent=" ✅ Boutons affichés — chaque clic sur Modifier / Supprimer / Enregistrer redemandera le pass.";
   updateTechEditVisibility(); renderTechManage();
   if(window.__chefTimer) clearTimeout(window.__chefTimer);
   window.__chefTimer=setTimeout(function(){ window.__techEditVisible=false; updateTechEditVisibility(); renderTechManage(); var mm=document.getElementById("techUnlockMsg"); if(mm) mm.textContent=" 🔒 Boutons masqués (60 s). Retape le pass chef."; }, 60000);
@@ -238,7 +236,7 @@ function saveTechEdit(){
       editingTech=-1;
     }
     document.getElementById("techEditName").value="";
-    window.__techEditVisible=false; // après 1 action, on masque tout : la prochaine action redemandera le pass
+    window.__techEditVisible=false;
     renderTechManage(); renderTechList(); renderTechSelect(); renderTable(); renderHistory(); updateTopStatus(); updateTechEditVisibility();
   }catch(err){
     var m2=document.getElementById("techEditMsg"); if(m2) m2.textContent=" ❌ Erreur : "+(err&&err.message?err.message:err);
@@ -291,35 +289,30 @@ function endShift(){
 }
 function updateTopStatus(){
   var bar=document.getElementById('topStatus'); if(!bar) return;
+  // RÈGLE SIMPLE, SANS EXCEPTION : la barre ne s'affiche que si le quart est vraiment en cours
+  // (nom + heure début + durée valides, et heure actuelle AVANT la fin). Sinon : on masque la barre
+  // ET on efface le quart enregistré, pour qu'il ne réapparaisse jamais au rechargement.
+  var end=shiftEndDate();
   var show=false;
-  if(currentShift && currentShift.name && String(currentShift.name).trim()){
-    var end=shiftEndDate();
-    if(end && new Date() < end) show=true;
-    if(!show){
-      var today=new Date().toLocaleDateString('fr-FR');
-      var dur0=parseFloat(currentShift.dur);
-      if(!(dur0>0) && currentShift.date===today){} else { clearCurrentShiftOnly(); }
-    }
+  if(currentShift && currentShift.name && String(currentShift.name).trim() && end && new Date() < end) show=true;
+  if(!show){
+    clearCurrentShiftOnly();
+    bar.style.display='none';
+    return;
   }
-  bar.style.display = show ? '' : 'none';
-  if(show){
-    document.getElementById('currentTech').textContent = currentShift.name + ' - '+currentShift.date+' '+ (currentShift.start||'') + ' ('+currentShift.dur+'h)';
-    document.getElementById('endTime').textContent = shiftEndDate().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-    var diff=shiftEndDate()-new Date();
-    var hh=Math.floor(diff/3600000), mm=Math.floor((diff%3600000)/60000), ss=Math.floor((diff%60000)/1000);
-    document.getElementById('remaining').textContent = hh+'h '+String(mm).padStart(2,'0')+'min '+String(ss).padStart(2,'0')+'s';
-  } else {
-    document.getElementById('currentTech').textContent='';
-    document.getElementById('endTime').textContent='-';
-    document.getElementById('remaining').textContent='-';
-  }
+  bar.style.display='';
+  document.getElementById('currentTech').textContent = currentShift.name + ' - '+currentShift.date+' '+ (currentShift.start||'') + ' ('+currentShift.dur+'h)';
+  document.getElementById('endTime').textContent = end.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  var diff=end-new Date();
+  var hh=Math.floor(diff/3600000), mm=Math.floor((diff%3600000)/60000), ss=Math.floor((diff%60000)/1000);
+  document.getElementById('remaining').textContent = hh+'h '+String(mm).padStart(2,'0')+'min '+String(ss).padStart(2,'0')+'s';
 }
 function calcEnd(){
   var st, dur;
   if(currentShift && currentShift.start && parseFloat(currentShift.dur)>0){ st=currentShift.start; dur=parseFloat(currentShift.dur); }
   else { st=document.getElementById("startTime").value; dur=parseFloat(document.getElementById("duration").value); }
-  if(!st||!dur){document.getElementById("endTime").textContent="-";return;}
-  let [h,m]=st.split(":").map(Number);let d=new Date();d.setHours(h,m,0,0);d.setMinutes(d.getMinutes()+dur*60);document.getElementById("endTime").textContent=d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  if(!st||!dur){return;}
+  let [h,m]=st.split(":").map(Number);let d=new Date();d.setHours(h,m,0,0);d.setMinutes(d.getMinutes()+dur*60);
 }
 document.getElementById("startTime").addEventListener("change",calcEnd);document.getElementById("duration").addEventListener("input",calcEnd);
 function startShift(){
@@ -368,8 +361,10 @@ function hideSuggest(){document.getElementById("suggest").style.display="none";}
 document.addEventListener("click",e=>{if(!e.target.closest(".tech-list"))hideSuggest();});
 document.getElementById("releveTime").value=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 renderChecks();renderDevices();renderReleveFields();renderTable();renderTechList();renderTechManage();renderParamManage();
-let savedShift=JSON.parse(localStorage.getItem("cq_shift")||"null");if(savedShift){currentShift=savedShift;document.getElementById("currentTech").textContent=savedShift.name+" - "+savedShift.date;try{if(savedShift.start)document.getElementById("startTime").value=savedShift.start;}catch(e){}try{if(savedShift.dur)document.getElementById("duration").value=savedShift.dur;}catch(e){}} updateChefPwState();renderTechSelect();updateTechEditVisibility(); updateTopStatus();
-setInterval(()=>{updateTopStatus();if(currentShift && parseFloat(currentShift.dur)>0){calcEnd();return;}calcEnd();let st=document.getElementById("startTime").value,dur=parseFloat(document.getElementById("duration").value);if(!st||!dur){document.getElementById("remaining").textContent="-";return;}let [h,m]=st.split(":").map(Number);let now=new Date();let end=new Date();end.setHours(h,m,0,0);end.setMinutes(end.getMinutes()+dur*60);let diff=end-now;if(diff<=0){document.getElementById("remaining").textContent="Quart terminé";return;}let hh=Math.floor(diff/3600000),mm=Math.floor((diff%3600000)/60000),ss=Math.floor((diff%60000)/1000);document.getElementById("remaining").textContent=hh+"h "+String(mm).padStart(2,"0")+"min "+String(ss).padStart(2,"0")+"s";},1000);
+let savedShift=JSON.parse(localStorage.getItem("cq_shift")||"null");
+if(savedShift){ currentShift=savedShift; if(!shiftEndDate() || new Date()>=shiftEndDate()){ clearCurrentShiftOnly(); } else { document.getElementById("currentTech").textContent=savedShift.name+" - "+savedShift.date; try{if(savedShift.start)document.getElementById("startTime").value=savedShift.start;}catch(e){} try{if(savedShift.dur)document.getElementById("duration").value=savedShift.dur;}catch(e){} } }
+updateTopStatus(); updateTopStatus();
+setInterval(()=>{updateTopStatus();let st=document.getElementById("startTime").value,dur=parseFloat(document.getElementById("duration").value);if(!st||!dur){document.getElementById("remaining").textContent="-";return;}let [h,m]=st.split(":").map(Number);let now=new Date();let end=new Date();end.setHours(h,m,0,0);end.setMinutes(end.getMinutes()+dur*60);let diff=end-now;if(diff<=0){document.getElementById("remaining").textContent="Quart terminé";return;}let hh=Math.floor(diff/3600000),mm=Math.floor((diff%3600000)/60000),ss=Math.floor((diff%60000)/1000);document.getElementById("remaining").textContent=hh+"h "+String(mm).padStart(2,"0")+"min "+String(ss).padStart(2,"0")+"s";},1000);
 function graphParamOptions(){let di=parseInt(document.getElementById("graphDev").value||"0");let d=devices[di];if(!d)return;let sel=document.getElementById("graphParam");let old=sel.value;sel.innerHTML=d.params.map(k=>{let f=PARAMS.find(p=>p[0]===k);return `<option value="${k}">${f?f[1]:k}</option>`}).join("");if(d.params.includes(old))sel.value=old;}
 function renderGraph(){let devSel=document.getElementById("graphDev");if(!devSel||!devices.length)return;let di=parseInt(devSel.value||"0");if(!devices[di])di=0;devSel.value=di;graphParamOptions();let d=devices[di];let param=document.getElementById("graphParam").value||d.params[0];let col=devColorOf(d,di);let label=PARAMS.find(p=>p[0]===param);document.getElementById("graphTitle").innerHTML='<span class="dot" style="background:'+col+'"></span>'+d.name+' — '+(label?label[1]:param);let list=releves.filter(r=>r.device===d.name&&r.vals[param]!==undefined).slice().reverse();let canvas=document.getElementById("graphCanvas");let ctx=canvas.getContext("2d");let W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);if(!list.length){ctx.fillStyle="#888";ctx.font="18px Arial";ctx.fillText("Aucun relevé pour ce paramètre pour l'instant.",20,40);document.getElementById("graphStats").textContent="";document.getElementById("graphLegend").innerHTML="";document.getElementById("graphPoints").innerHTML="<small>Fais des relevés, la courbe va se dessiner toute seule.</small>";return;}let vals=list.map(r=>parseFloat(r.vals[param]));let mn=Math.min(...vals),mx=Math.max(...vals);if(mn===mx){mn-=1;mx+=1;}let padL=55,padR=15,padT=15,padB=35;let x=i=>padL+(W-padL-padR)*(list.length===1?0.5:i/(list.length-1));let y=v=>padT+(H-padT-padB)*(1-(v-mn)/(mx-mn));ctx.strokeStyle="rgba(128,128,128,0.3)";ctx.fillStyle="#888";ctx.font="12px Arial";ctx.lineWidth=1;for(let g=0;g<=4;g++){let v=mn+(mx-mn)*g/4;let yy=y(v);ctx.beginPath();ctx.moveTo(padL,yy);ctx.lineTo(W-padR,yy);ctx.stroke();ctx.fillText(String(Math.round(v*10)/10),5,yy+4);}ctx.fillText("Ancien",padL,H-8);ctx.fillText("Récent",W-60,H-8);ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();list.forEach((r,i)=>{if(i===0)ctx.moveTo(x(i),y(vals[i]));else ctx.lineTo(x(i),y(vals[i]));});ctx.stroke();list.forEach((r,i)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(x(i),y(vals[i]),5,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x(i),y(vals[i]),2,0,Math.PI*2);ctx.fill();});ctx.fillStyle=col;ctx.font="bold 16px Arial";ctx.fillText("Dernier : "+vals[vals.length-1],padL+10,padT+18);document.getElementById("graphStats").innerHTML=" &nbsp;|&nbsp; <b>"+list.length+" relevé(s)</b> &nbsp;|&nbsp; Min : <b>"+mn+"</b> &nbsp;|&nbsp; Max : <b>"+mx+"</b> &nbsp;|&nbsp; Premier : <b>"+vals[0]+"</b> &nbsp;|&nbsp; Dernier : <b>"+vals[vals.length-1]+"</b>";document.getElementById("graphLegend").innerHTML=list.map((r,i)=>`<span><span class="dot" style="background:${col}"></span>${r.date} ${r.time} (${r.tech}) : <b>${vals[i]}</b></span>`).join("");document.getElementById("graphPoints").innerHTML="<small>Évolution : "+(vals[vals.length-1]>vals[0]?"📈 En hausse de "+(Math.round((vals[vals.length-1]-vals[0])*10)/10):vals[vals.length-1]<vals[0]?"📉 En baisse de "+(Math.round((vals[0]-vals[vals.length-1])*10)/10):"➡️ Stable")+" depuis le premier relevé.</small>";}
 function exportData(){let data={params:PARAMS,devices:devices,releves:releves,techs:techs,shift:currentShift,savedAt:new Date().toISOString()};let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="journal-machine-sauvegarde.json";a.click();URL.revokeObjectURL(a.href);document.getElementById("saveDataMsg").textContent=" ✅ Sauvegarde téléchargée ✓";}
