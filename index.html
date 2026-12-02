@@ -119,7 +119,7 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 </div></div>
 
 <div class="card"><button class="toggle-btn" onclick="toggleBox('box-reports')">📄 8. Rapports de fin de quart (PDF) <span id="arrow-box-reports">▼</span></button><div id="box-reports" class="box hidden">
-<p><small>5 minutes avant la fin du quart, l'appli crée toute seule un rapport avec <b>seulement les tableaux des appareils que le technicien a remplis pendant ce quart</b>. <b>Pas de graphe.</b> Les appareils non remplis ne sont pas dedans. Le rapport reste enregistré ici.</small></p>
+<p><small>Pour chaque quart, l'appli prend <b>le nom du technicien en service en haut</b>, regarde <b>ses relevés à lui, pendant ses heures à lui</b> (rubrique Relevé), et en fait un rapport PDF enregistré ici. <b>Pas de graphe.</b> Les appareils non remplis ne sont pas dedans. Le rapport se crée 5 minutes avant la fin du quart, ou dès que l'appli voit que le quart est terminé.</small></p>
 <button class="orange" onclick="manualEndReport()">📄 Générer le rapport du quart en cours</button> <span id="reportMsg"></span>
 <div id="endReportsList" style="margin-top:10px"></div>
 </div></div>
@@ -183,6 +183,18 @@ function saveEndReports(){localStorage.setItem("cq_reports",JSON.stringify(endRe
 function minutesOf(hhmm){ if(!hhmm) return NaN; var p=String(hhmm).split(":"); return (parseInt(p[0],10)||0)*60 + (parseInt(p[1],10)||0); }
 function addDaysFr(dateStr,n){ try{ var p=String(dateStr).split("/"); var d=new Date(parseInt(p[2],10),parseInt(p[1],10)-1,parseInt(p[0],10)); d.setDate(d.getDate()+n); return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear(); }catch(e){ return dateStr; } }
 function shiftKeyOf(s){ return (s.name||"")+"|"+(s.date||"")+"|"+(s.start||""); }
+function shiftEndOf(s){
+  if(!s || !s.date || !s.start) return null;
+  var durH=parseDurToHours(s.dur);
+  if(!(durH>0)) return null;
+  try{
+    var parts=String(s.date).split('/');
+    var end=new Date(parseInt(parts[2],10), parseInt(parts[1],10)-1, parseInt(parts[0],10));
+    var hm=String(s.start).split(':'); end.setHours(parseInt(hm[0],10)||0, parseInt(hm[1],10)||0, 0, 0);
+    end.setMinutes(end.getMinutes()+durH*60);
+    return end;
+  }catch(e){ return null; }
+}
 function releveInShift(r,s){
   if(!r || r.tech!==s.name) return false;
   var startMin=minutesOf(s.start), durH=parseDurToHours(s.dur);
@@ -192,7 +204,7 @@ function releveInShift(r,s){
   return (r.date===s.date && rMin>=startMin) || (r.date===addDaysFr(s.date,1) && rMin<=endMin-1440);
 }
 function buildEndReport(s){
-  var end=shiftEndDate();
+  var end=shiftEndOf(s);
   var endStr = end ? String(end.getHours()).padStart(2,"0")+":"+String(end.getMinutes()).padStart(2,"0") : "?";
   var rows=releves.filter(function(r){ return releveInShift(r,s); });
   var byDev={};
@@ -205,17 +217,25 @@ function buildEndReport(s){
   });
   return {id:Date.now(), key:shiftKeyOf(s), tech:s.name, date:s.date, start:s.start, end:endStr, ship:bottomNameGet(), devices:devs};
 }
+function generateReportForShift(s){
+  try{
+    if(!s || !s.name) return null;
+    var key=shiftKeyOf(s);
+    if(endReports.some(function(r){ return r.key===key; })) return null;
+    var rep=buildEndReport(s);
+    if(!rep.devices.length) return null;
+    endReports.unshift(rep); saveEndReports(); renderEndReports();
+    return rep;
+  }catch(e){ return null; }
+}
 function maybeGenerateEndReport(){
   try{
     if(!currentShift || !currentShift.name) return;
-    var end=shiftEndDate(); if(!end) return;
+    var end=shiftEndOf(currentShift); if(!end) return;
     var diff=end-new Date();
     if(diff>5*60*1000 || diff<=0) return;
-    var key=shiftKeyOf(currentShift);
-    if(endReports.some(function(r){ return r.key===key; })) return;
-    var rep=buildEndReport(currentShift);
-    if(!rep.devices.length) return;
-    endReports.unshift(rep); saveEndReports(); renderEndReports();
+    var rep=generateReportForShift(currentShift);
+    if(!rep) return;
     var msg=document.getElementById("reportMsg"); if(msg) msg.textContent=" ✅ Rapport de fin de quart créé pour "+rep.tech+" ("+rep.date+") — voir rubrique 8.";
     showEndReportToast("📄 Rapport de fin de quart créé pour "+rep.tech);
   }catch(e){}
@@ -237,7 +257,7 @@ function manualEndReport(){
 }
 function renderEndReports(){
   var el=document.getElementById("endReportsList"); if(!el) return;
-  if(!endReports.length){ el.innerHTML="<small>Aucun rapport pour le moment. Le rapport se crée tout seul 5 minutes avant la fin du quart.</small>"; return; }
+  if(!endReports.length){ el.innerHTML="<small>Aucun rapport pour le moment. Le rapport se crée tout seul 5 minutes avant la fin du quart, ou dès que l'appli voit que le quart est terminé.</small>"; return; }
   el.innerHTML=endReports.map(function(r){
     var nb=r.devices.reduce(function(a,d){ return a+d.rows.length; },0);
     var devNames=r.devices.map(function(d){ return d.name; }).join(", ");
@@ -369,7 +389,7 @@ function saveDevices(){localStorage.setItem("cq_devices",JSON.stringify(devices)
 function saveReleves(){localStorage.setItem("cq_releves",JSON.stringify(releves));try{if(window.__pushCloud)window.__pushCloud();}catch(e){}}
 function saveTechs(){localStorage.setItem("cq_techs",JSON.stringify(techs));try{if(window.__pushCloud)window.__pushCloud();}catch(e){}}
 function saveParams(){localStorage.setItem("cq_params",JSON.stringify(PARAMS));try{if(window.__pushCloud)window.__pushCloud();}catch(e){}}
-function toggleBox(id){let box=document.getElementById(id);let arrow=document.getElementById("arrow-"+id);let wasHidden=box.classList.contains("hidden");box.classList.toggle("hidden");if(arrow)arrow.textContent=wasHidden?"▲":"▼";if(wasHidden){if(id==="box-releve")renderReleveFields();if(id==="box-hist")renderHistory();if(id==="box-fiches")renderTechList();if(id==="box-graph")renderGraph();if(id==="box-tech")renderTechManage();if(id==="box-dev"){renderParamManage();renderChecks();}}}
+function toggleBox(id){let box=document.getElementById(id);if(!box)return;let arrow=document.getElementById("arrow-"+id);let wasHidden=box.classList.contains("hidden");box.classList.toggle("hidden");if(arrow)arrow.textContent=wasHidden?"▲":"▼";if(wasHidden){if(id==="box-releve")renderReleveFields();if(id==="box-hist")renderHistory();if(id==="box-fiches")renderTechList();if(id==="box-graph")renderGraph();if(id==="box-tech")renderTechManage();if(id==="box-dev"){renderParamManage();renderChecks();}}}
 function devColorOf(d,i){return d.color||["#dc2626","#2563eb","#059669","#f97316","#7c3aed","#06b6d4","#eab308","#ec4899"][i%8];}
 function setDevColor(c){document.getElementById("devColor").value=c;}
 // ---------- TECHNICIENS : ajouter / modifier / supprimer ----------
@@ -435,18 +455,7 @@ document.getElementById("devName").value="";document.getElementById("devColor").
 function renderReleveFields(){let name=document.getElementById("selectedName");if(selected===null){name.textContent="👆 Clique d'abord sur un appareil (onglet 2)";document.getElementById("releveFields").innerHTML="";return;}
 let d=devices[selected];name.textContent=d.name;document.getElementById("releveFields").innerHTML=d.params.map(k=>{let f=PARAMS.find(p=>p[0]===k);let lab=f?f[1]:k;return `<div><label>${lab}</label><input data-k="${k}" type="number" step="0.1" placeholder="-"></div>`}).join("");}
 
-function shiftEndDate(){
-  if(!currentShift || !currentShift.date || !currentShift.start) return null;
-  var durH=parseDurToHours(currentShift.dur);
-  if(!(durH>0)) return null;
-  try{
-    var parts=String(currentShift.date).split('/');
-    var end=new Date(parseInt(parts[2],10), parseInt(parts[1],10)-1, parseInt(parts[0],10));
-    var hm=String(currentShift.start).split(':'); end.setHours(parseInt(hm[0],10)||0, parseInt(hm[1],10)||0, 0, 0);
-    end.setMinutes(end.getMinutes()+durH*60);
-    return end;
-  }catch(e){ return null; }
-}
+function shiftEndDate(){ return shiftEndOf(currentShift); }
 function clearCurrentShiftOnly(){
   currentShift=null;
   try{localStorage.removeItem('cq_shift');}catch(e){}
@@ -457,6 +466,7 @@ function clearCurrentShiftOnly(){
 function endShift(){
   if(!currentShift||!currentShift.name) return;
   if(!confirm('Arrêter le quart de '+currentShift.name+' ? Le compteur s\u2019arrête, son nom ne s\u2019affichera plus en haut. Les relevés restent.')) return;
+  try{ generateReportForShift(currentShift); }catch(e){}
   clearCurrentShiftOnly(); updateTopStatus();
 }
 function updateTopStatus(){
@@ -465,6 +475,7 @@ function updateTopStatus(){
   var show=false;
   if(currentShift && currentShift.name && String(currentShift.name).trim() && end && new Date() < end) show=true;
   if(!show){
+    try{ if(currentShift && currentShift.name && end && new Date()>=end){ generateReportForShift(currentShift); } }catch(e){}
     clearCurrentShiftOnly();
     bar.style.display='none';
     return;
@@ -521,6 +532,7 @@ function renderHistory(){let idx=document.getElementById("histSelect").value;if(
 let name=devices[idx].name;let list=releves.filter(r=>r.device===name);document.getElementById("history").innerHTML=list.length?list.map(r=>{let di=devices.findIndex(d=>d.name===r.device);let col=di>=0?devColorOf(devices[di],di):"#2563eb";return `<div style="border:1px solid var(--border);padding:8px;border-radius:8px;margin:6px 0"><span class="dot" style="background:${col}"></span><b>${r.date} ${r.time} - ${r.tech}</b><br>${formatVals(r.vals)}${r.remarque?"<br>Remarque: "+r.remarque:""}</div>`}).join(""):"<small>Aucun relevé pour "+name+"</small>";}
 function clearShift(){
   if(!confirm("Effacer le quart en cours ? Les relevés restent dans l'historique par appareil."))return;
+  try{ generateReportForShift(currentShift); }catch(e){}
   clearCurrentShiftOnly(); document.getElementById("tableWrap").innerHTML="<small>Quart effacé.</small>"; updateTopStatus();
 }
 let techInput=document.getElementById("techName");techInput.addEventListener("focus",showSuggest);techInput.addEventListener("input",showSuggest);techInput.addEventListener("click",showSuggest);techInput.addEventListener("input",()=>{var e=document.getElementById("techEditName"); if(e) e.value=techInput.value;});
@@ -531,7 +543,7 @@ document.addEventListener("click",e=>{if(!e.target.closest(".tech-list"))hideSug
 document.getElementById("releveTime").value=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 renderChecks();renderDevices();renderReleveFields();renderTable();renderTechList();renderTechManage();renderParamManage();
 let savedShift=JSON.parse(localStorage.getItem("cq_shift")||"null");
-if(savedShift){ currentShift=savedShift; if(!shiftEndDate() || new Date()>=shiftEndDate()){ clearCurrentShiftOnly(); } else { document.getElementById("currentTech").textContent=savedShift.name+" - "+savedShift.date; try{if(savedShift.start)document.getElementById("startTime").value=savedShift.start;}catch(e){} try{if(savedShift.dur)document.getElementById("duration").value=durToTimeStr(savedShift.dur);}catch(e){} } }
+if(savedShift){ currentShift=savedShift; if(!shiftEndDate() || new Date()>=shiftEndDate()){ try{ if(shiftEndDate() && new Date()>=shiftEndDate()) generateReportForShift(savedShift); }catch(e){} clearCurrentShiftOnly(); } else { document.getElementById("currentTech").textContent=savedShift.name+" - "+savedShift.date; try{if(savedShift.start)document.getElementById("startTime").value=savedShift.start;}catch(e){} try{if(savedShift.dur)document.getElementById("duration").value=durToTimeStr(savedShift.dur);}catch(e){} } }
 updateTopStatus(); renderBottomName(); updateChefPwState(); renderEndReports(); updateTopStatus();
 setInterval(()=>{updateTopStatus();maybeGenerateEndReport();let st=document.getElementById("startTime").value,dur=parseDurToHours(document.getElementById("duration").value);if(!st||!dur){document.getElementById("remaining").textContent="-";return;}let [h,m]=st.split(":").map(Number);let now=new Date();let end=new Date();end.setHours(h,m,0,0);end.setMinutes(end.getMinutes()+dur*60);let diff=end-now;if(diff<=0){document.getElementById("remaining").textContent="Quart terminé";return;}let hh=Math.floor(diff/3600000),mm=Math.floor((diff%3600000)/60000),ss=Math.floor((diff%60000)/1000);document.getElementById("remaining").textContent=hh+"h "+String(mm).padStart(2,"0")+"min "+String(ss).padStart(2,"0")+"s";},1000);
 function graphParamOptions(){let di=parseInt(document.getElementById("graphDev").value||"0");let d=devices[di];if(!d)return;let sel=document.getElementById("graphParam");let old=sel.value;sel.innerHTML=d.params.map(k=>{let f=PARAMS.find(p=>p[0]===k);return `<option value="${k}">${f?f[1]:k}</option>`}).join("");if(d.params.includes(old))sel.value=old;}
@@ -599,20 +611,4 @@ document.getElementById('btnInstall').addEventListener('click',async()=>{if(!def
               if(typeof renderTechManage==='function') renderTechManage();
               if(typeof renderTable==='function') renderTable();
               if(typeof renderHistory==='function') renderHistory();
-              if(typeof renderChecks==='function') renderChecks();
-              if(typeof renderParamManage==='function') renderParamManage();
-               if(typeof renderBottomName==='function') renderBottomName();
-               if(typeof updateChefPwState==='function') updateChefPwState();
-               if(typeof renderEndReports==='function') renderEndReports();
-              setState('synchronisé · mis à jour à l\'instant');
-            }catch(e){ setState('synchronisé — recharge si besoin'); }
-          }catch(e){}
-        },(e)=>setState('erreur lecture : '+(e.message||e)));
-      });
-    }catch(e){setState('erreur : '+(e.message||e));}
-  }
-  window.__startCarnetSync=startSync;
-  startSync();
-})();
-</script>
-</body></html>
+              if(typeof renderChecks==='functi
