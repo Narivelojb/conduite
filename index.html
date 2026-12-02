@@ -119,13 +119,13 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 </div></div>
 
 <div class="card"><button class="toggle-btn" onclick="toggleBox('box-reports')">📄 8. Rapports de fin de quart (PDF) <span id="arrow-box-reports">▼</span></button><div id="box-reports" class="box hidden">
-<p><small>Pour chaque quart, l'appli prend <b>le nom du technicien en service en haut</b>, regarde <b>ses relevés à lui, pendant ses heures à lui</b> (rubrique Relevé), et en fait un rapport PDF enregistré ici. <b>Pas de graphe.</b> Dans le PDF : <b>seulement les feuilles qui ont des écritures</b> — les feuilles vierges sont laissées de côté. Le rapport se crée 5 minutes avant la fin du quart, ou dès que l'appli voit que le quart est terminé.</small></p>
+<p><small>Pour chaque quart, l'appli prend <b>le nom du technicien en service en haut</b>, regarde <b>ses relevés à lui, pendant ses heures à lui</b> (rubrique Relevé), et en fait un rapport PDF enregistré ici. <b>Pas de graphe.</b> Dans le PDF : <b>seulement les feuilles qui ont des écritures</b> — les feuilles vierges sont laissées de côté. Le fichier PDF s'appelle : <b>NomDuTechnicien_AAAA-MM-JJ_HHhMM</b> (ex : Rakoto_2026-12-02_14h32). Le rapport se crée 5 minutes avant la fin du quart, ou dès que l'appli voit que le quart est terminé.</small></p>
 <button class="orange" onclick="manualEndReport()">📄 Générer le rapport du quart en cours</button> <span id="reportMsg"></span>
 <div id="endReportsList" style="margin-top:10px"></div>
 </div></div>
 
 <div id="reportPrintView" style="display:none;border:2px solid #1d4ed8;border-radius:10px;padding:14px;margin:10px 0;background:#fff">
-<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="green" onclick="window.print()">🖨️ Enregistrer en PDF</button><button class="ghost" onclick="closeEndReport()">Fermer</button></div>
+<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="green" onclick="printEndReport()">🖨️ Enregistrer en PDF</button><button class="ghost" onclick="closeEndReport()">Fermer</button></div>
 <div id="reportPrintContent"></div>
 </div>
 
@@ -291,11 +291,32 @@ function reportToHTML(r){
 }
 function viewEndReport(id){
   var r=endReports.find(function(x){ return x.id===id; }); if(!r) return;
+  window.__currentReport=r;
   document.getElementById("reportPrintContent").innerHTML=reportToHTML(r);
   var v=document.getElementById("reportPrintView"); v.style.display="block";
   try{ v.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){}
 }
-function closeEndReport(){ var v=document.getElementById("reportPrintView"); if(v) v.style.display="none"; }
+function closeEndReport(){ window.__currentReport=null; var v=document.getElementById("reportPrintView"); if(v) v.style.display="none"; }
+/* Nom du fichier PDF : NomDuTechnicien_AAAA-MM-JJ_HHhMM — date du quart + heure de l'enregistrement. */
+function endReportFileName(r){
+  var tech=String(r.tech||"Technicien").replace(/[^A-Za-z0-9À-ÿ_-]+/g,"_").replace(/^_+|_+$/g,"") || "Technicien";
+  var parts=String(r.date||"").split("/");
+  var iso = parts.length===3 ? parts[2]+"-"+parts[1]+"-"+parts[0] : String(r.date||"").replace(/\//g,"-");
+  var now=new Date();
+  var hh=String(now.getHours()).padStart(2,"0"), mm=String(now.getMinutes()).padStart(2,"0");
+  return tech+"_"+iso+"_"+hh+"h"+mm;
+}
+function printEndReport(){
+  var r=window.__currentReport;
+  var oldTitle=document.title;
+  var name = r ? endReportFileName(r) : "Releve_des_parametres";
+  document.title=name;
+  var restored=false;
+  var restore=function(){ if(restored) return; restored=true; document.title=oldTitle; try{ window.removeEventListener("afterprint", restore); }catch(e){} };
+  try{ window.addEventListener("afterprint", restore); }catch(e){}
+  setTimeout(function(){ try{ window.print(); }catch(e){} }, 50);
+  setTimeout(restore, 15000);
+}
 function regenEndReport(id){
   var r=endReports.find(function(x){ return x.id===id; }); if(!r) return;
   var s={name:r.tech, date:r.date, start:r.start, dur:r.end && r.start ? (function(){ var m=minutesOf(r.end)-minutesOf(r.start); if(m<=0) m+=1440; return (Math.floor(m/60)+":"+String(m%60).padStart(2,"0")); })() : "08:00"};
