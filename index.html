@@ -36,10 +36,10 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 
 <!-- 1 TECHNICIEN -->
 <div class="card"><button class="toggle-btn" onclick="toggleBox('box-tech')">👨‍🔧 1. Technicien de quart <span id="arrow-box-tech">▼</span></button><div id="box-tech" class="box hidden">
-<div class="grid"><div class="tech-list"><label>Nom du technicien</label><input id="techName" placeholder="Clique ici pour voir les noms..." autocomplete="off"><div class="suggest" id="suggest"></div></div>
+<div class="grid"><div class="tech-list"><label>Nom du technicien *</label><input id="techName" placeholder="Clique ici pour voir les noms..." autocomplete="off"><div class="suggest" id="suggest"></div></div>
 
-<div><label>Heure début</label><input id="startTime" type="time" value="06:00"></div>
-<div><label>Durée du quart (heures) - à remplir toi-même</label><input id="duration" type="number" step="0.5" placeholder="Ex : 8"></div></div>
+<div><label>Heure début *</label><input id="startTime" type="time" value=""></div>
+<div><label>Durée du quart (heures) *</label><input id="duration" type="number" step="0.5" placeholder="Ex : 8"></div></div>
 <button onclick="startShift()">✅ Créer / Démarrer le quart</button><span id="techMsg"></span>
 <button class="ghost mini" onclick="toggleBox('box-manage-tech')">✏️ Gérer les techniciens — ajouter / modifier / supprimer <span id="arrow-box-manage-tech">▼</span></button><div id="box-manage-tech" class="box hidden"><h3>✏️ Gérer les techniciens — ajouter / modifier / supprimer</h3>
 <p><small>Pour modifier : clique Modifier sur un nom, change le nom en haut, puis clique "Enregistrer la modification". Le nouveau nom remplace l'ancien partout, même dans les anciens relevés.</small></p>
@@ -261,11 +261,23 @@ function calcEnd(){
   let [h,m]=st.split(":").map(Number);let d=new Date();d.setHours(h,m,0,0);d.setMinutes(d.getMinutes()+dur*60);document.getElementById("endTime").textContent=d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 }
 document.getElementById("startTime").addEventListener("change",calcEnd);document.getElementById("duration").addEventListener("input",calcEnd);
-function startShift(){let n=document.getElementById("techName").value.trim();if(!n){document.getElementById("techMsg").textContent=" Mets le nom du technicien";return;}
-let idx=findTech(n);
-if(idx<0){techs.push(n);saveTechs();document.getElementById("techMsg").textContent=" ✅ Nouveau technicien créé (sans mot de passe).";}
-currentShift={name:n,start:document.getElementById("startTime").value,dur:document.getElementById("duration").value||"",date:new Date().toLocaleDateString("fr-FR")};
-localStorage.setItem("cq_shift",JSON.stringify(currentShift));document.getElementById("currentTech").textContent=n+" - "+currentShift.date+" "+currentShift.start+" ("+(currentShift.dur||"?")+"h)";if(!parseFloat(currentShift.dur)){document.getElementById("techMsg").textContent=" ⚠️ Quart enregistré mais durée vide : le nom ne s\u2019affiche pas en haut. Remplis la durée du quart pour l\u2019afficher.";}else{document.getElementById("techMsg").textContent=" Quart démarré ✓";}updateTopStatus();renderTechList();renderTechManage();calcEnd();}
+function startShift(){
+  let n=document.getElementById("techName").value.trim();
+  let st=document.getElementById("startTime").value;
+  let durRaw=document.getElementById("duration").value;
+  let dur=parseFloat(durRaw);
+  // Les 3 champs sont obligatoires : sans les 3, le quart ne démarre pas
+  if(!n){document.getElementById("techMsg").textContent=" ⚠️ Mets le nom du technicien (obligatoire)";document.getElementById("techName").focus();return;}
+  if(!st){document.getElementById("techMsg").textContent=" ⚠️ Mets l'heure de début (obligatoire)";document.getElementById("startTime").focus();return;}
+  if(!durRaw||!(dur>0)){document.getElementById("techMsg").textContent=" ⚠️ Mets la durée du quart (obligatoire)";document.getElementById("duration").focus();return;}
+  let idx=findTech(n);
+  if(idx<0){techs.push(n);saveTechs();}
+  currentShift={name:n,start:st,dur:String(dur),date:new Date().toLocaleDateString("fr-FR")};
+  localStorage.setItem("cq_shift",JSON.stringify(currentShift));
+  document.getElementById("currentTech").textContent=n+" - "+currentShift.date+" "+currentShift.start+" ("+currentShift.dur+"h)";
+  document.getElementById("techMsg").textContent=" Quart démarré ✓";
+  updateTopStatus();renderTechList();renderTechManage();calcEnd();
+}
 function renderTechList(){document.getElementById("techList").innerHTML=techs.map((t,i)=>{t=techName(t);let list=releves.filter(r=>r.tech===t);return `<div class="dev" onclick="showTechByIndex(${i})"><div><b>${t}</b><br><small>${list.length} relevé(s) - clique pour voir sa fiche</small></div><span>👁️ Voir</span></div><div id="tech-detail-${i}"></div>`}).join("")||"Aucun technicien.";}
 function showTechByIndex(i){let t=techName(techs[i]);let list=releves.filter(r=>r.tech===t);document.getElementById("tech-detail-"+i).innerHTML=list.length?list.map(r=>`<div style="border:1px solid var(--border);padding:8px;border-radius:8px;margin:6px 0"><b>${r.date} ${r.time} - ${r.device}</b><br>${formatVals(r.vals)}${r.remarque?"<br>Remarque: "+r.remarque:""}</div>`).join(""):"<small>Aucun relevé pour ce technicien.</small>";}
 function formatVals(v){return Object.entries(v).map(([k,val])=>{let f=PARAMS.find(p=>p[0]===k);return `${f?f[1]:k}: <b>${val}</b>`}).join(" | ")}
