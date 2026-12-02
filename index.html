@@ -116,6 +116,15 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 
 <div class="card no-print"><button onclick="window.print()">🖨️ Imprimer / PDF</button> <button class="danger" onclick="clearShift()">Effacer le quart en cours</button></div>
 </div>
+<div id="chefPwModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center">
+<div style="background:#fff;padding:18px;border-radius:12px;max-width:360px;width:92%;box-shadow:0 10px 30px rgba(0,0,0,.35)">
+<h3 id="chefPwModalTitle" style="margin-top:0">🔐 Mot de passe du chef mécanicien</h3>
+<p id="chefPwModalText" style="margin:6px 0"></p>
+<div style="display:flex;gap:6px"><input id="chefPwModalInput" type="password" placeholder="Pass chef" autocomplete="off" style="flex:1"><button type="button" class="mini" onclick="toggleChefPwModalEye()" title="Afficher / masquer">👁️</button></div>
+<p id="chefPwModalErr" style="color:#c00;min-height:1.2em;margin:6px 0"></p>
+<div style="display:flex;gap:8px"><button class="orange" onclick="chefPwModalOk()">OK</button><button class="ghost" onclick="chefPwModalCancel()">Annuler</button></div>
+</div>
+</div>
 <script>
 let PARAMS=JSON.parse(localStorage.getItem("cq_params")||"null")||[["tours","Tours moteur (tr/min)"],["ed_basse","Temp eau douce basse (°C)"],["ed_haute","Temp eau douce haute (°C)"],["t_huile","Temp huile (°C)"],["p_huile","Pression huile (bar)"],["p_mer","Pression eau de mer (bar)"],["t_mer","Temp eau de mer (°C)"]];
 let devices=JSON.parse(localStorage.getItem("cq_devices")||"[]");
@@ -131,22 +140,45 @@ function parseDurToHours(v){ if(v==null) return NaN; var s=String(v).trim(); if(
 function durToTimeStr(v){ if(v==null) return ""; var s=String(v).trim(); if(!s) return ""; if(s.indexOf(":")>=0){ var pp=s.split(":"); return String(parseInt(pp[0],10)).padStart(2,"0")+":"+String(parseInt(pp[1],10)||0).padStart(2,"0"); } var h=parseDurToHours(s); if(!(h>0)) return ""; var hh2=Math.floor(h), mm2=Math.round((h-hh2)*60); if(mm2===60){hh2++;mm2=0;} return String(hh2).padStart(2,"0")+":"+String(mm2).padStart(2,"0"); }
 function formatDur(v){ var s=durToTimeStr(v); if(!s) return "?"; var pp=s.split(":"); return parseInt(pp[0],10)+"h"+pp[1]; }
 function lockChef(){ window.__techEditVisible=false; if(window.__chefTimer){ clearTimeout(window.__chefTimer); window.__chefTimer=null; } updateTechEditVisibility(); renderTechManage(); }
+// Pass chef MASQUÉ : fenêtre de l'appli avec champ type=password (●●●●), jamais la fenêtre du navigateur qui affichait le pass en clair
 function askChefPw(action){
-  var stored=chefPwGet();
-  if(!stored){
-    var created=prompt("🔐 Chef mécanicien — crée ton mot de passe pour : "+action);
-    if(created===null||!created.trim()){alert("Modification annulée : il faut le mot de passe du chef mécanicien.");return false;}
-    chefPwSet(created.trim()); return true;
-  }
-  var pw=prompt("🔐 Mot de passe du CHEF MÉCANICIEN pour : "+action+" (demandé à chaque action)");
-  if(pw===null) return false;
-  if(pw!==stored){alert("Mot de passe chef faux. Seul le chef mécanicien peut modifier.");return false;}
-  return true;
+  return new Promise(function(resolve){
+    var stored=chefPwGet();
+    var modal=document.getElementById("chefPwModal");
+    var text=document.getElementById("chefPwModalText");
+    var input=document.getElementById("chefPwModalInput");
+    var err=document.getElementById("chefPwModalErr");
+    text.textContent = stored ? ("Pour : "+action+" — le pass est demandé à chaque action.") : ("Crée ton mot de passe pour : "+action);
+    err.textContent="";
+    input.value=""; input.type="password";
+    modal.style.display="flex";
+    window.__chefPwModalResolve=resolve;
+    window.__chefPwModalIsCreate=!stored;
+    input.onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); chefPwModalOk(); } };
+    setTimeout(function(){ input.focus(); },50);
+  });
 }
-function setChefPw(){
+function chefPwModalOk(){
+  var input=document.getElementById("chefPwModalInput");
+  var err=document.getElementById("chefPwModalErr");
+  var v=input.value.trim();
+  var resolve=window.__chefPwModalResolve;
+  if(window.__chefPwModalIsCreate){
+    if(!v){ err.textContent="⚠️ Mets un mot de passe."; return; }
+    chefPwSet(v);
+    closeChefPwModal(); if(resolve) resolve(true);
+  } else {
+    if(v!==chefPwGet()){ err.textContent="❌ Pass chef faux. Seul le chef mécanicien peut modifier."; input.value=""; input.focus(); return; }
+    closeChefPwModal(); if(resolve) resolve(true);
+  }
+}
+function chefPwModalCancel(){ closeChefPwModal(); var r=window.__chefPwModalResolve; if(r) r(false); }
+function closeChefPwModal(){ var m=document.getElementById("chefPwModal"); if(m) m.style.display="none"; window.__chefPwModalResolve=null; }
+function toggleChefPwModalEye(){ var i=document.getElementById("chefPwModalInput"); if(i) i.type = (i.type==="password" ? "text" : "password"); }
+async function setChefPw(){
   var v=document.getElementById("chefPwNew").value.trim();
   var stored=chefPwGet();
-  if(stored){ if(!askChefPw("changer le mot de passe du chef")) return; }
+  if(stored){ if(!(await askChefPw("changer le mot de passe du chef"))) return; }
   if(!v){document.getElementById("chefPwMsg").textContent=" ⚠️ Mets un mot de passe.";return;}
   chefPwSet(v); document.getElementById("chefPwNew").value=""; document.getElementById("chefPwMsg").textContent=" ✅ Pass chef enregistré.";
 }
@@ -173,7 +205,6 @@ function unlockTechEdit(){
   if(window.__chefTimer) clearTimeout(window.__chefTimer);
   window.__chefTimer=setTimeout(function(){ window.__techEditVisible=false; updateTechEditVisibility(); renderTechManage(); var mm=document.getElementById("techUnlockMsg"); if(mm) mm.textContent=" 🔒 Boutons masqués (60 s). Retape le pass chef."; }, 60000);
 }
-// Clic sur « + Nouveau nom » dans le champ Nom du technicien : on va DIRECTEMENT dans l'ajout, comme si le chef ajoutait
 function goToAddTech(){
   hideSuggest();
   var typed="";
@@ -202,18 +233,15 @@ function devColorOf(d,i){return d.color||["#dc2626","#2563eb","#059669","#f97316
 function setDevColor(c){document.getElementById("devColor").value=c;}
 // ---------- TECHNICIENS : ajouter / modifier / supprimer ----------
 function renderTechManage(){document.getElementById("techManage").innerHTML=techs.map((t,i)=>{let tn=techName(t);return `<div class="dev"><div><b>${tn}</b><br><small>${releves.filter(r=>r.tech===tn).length} relevé(s)</small></div><div><button class="mini orange" onclick="editTech(${i})">Modifier</button><button class="mini danger" onclick="delTech(${i})">Supprimer</button></div></div>`;}).join("")||"<small>Aucun technicien pour l'instant. Crée-en un en haut.</small>";}
-  updateTechEditVisibility();
-  if(!window.__techEditVisible){ document.querySelectorAll("#techManage button").forEach(function(b){ b.remove(); }); }
-
-function editTech(i){
-  if(!askChefPw("modifier un technicien")) return;
+async function editTech(i){
+  if(!(await askChefPw("modifier un technicien"))) return;
 if(!askPwFor(techName(techs[i]),"modifier ce technicien"))return;editingTech=i;document.getElementById("techEditName").value=techName(techs[i]);document.getElementById("techName").value=techName(techs[i]);document.getElementById("techEditMsg").textContent=" ✏️ Tu modifies : "+techName(techs[i])+" — change le nom puis clique Enregistrer.";document.getElementById("techEditName").focus();}
-function saveTechEdit(){
+async function saveTechEdit(){
   try{
     if(!window.__techEditVisible){ document.getElementById("techEditMsg").textContent=" ⚠️ Tape d'abord le pass chef dans « Montrer les boutons », puis Enregistrer."; return; }
     var msgEl=document.getElementById("techEditMsg");
     var isAdd = (editingTech<0);
-    if(!askChefPw(isAdd ? "ajouter un technicien" : "modifier un technicien")) return;
+    if(!(await askChefPw(isAdd ? "ajouter un technicien" : "modifier un technicien"))) return;
     let n=document.getElementById("techEditName").value.trim();
     if(!n) n=document.getElementById("techName").value.trim();
     if(!n){ msgEl.textContent=" ⚠️ Mets le nom du technicien à ajouter (en haut ou dans « Nouveau nom »)"; return; }
@@ -242,10 +270,13 @@ function saveTechEdit(){
     var m2=document.getElementById("techEditMsg"); if(m2) m2.textContent=" ❌ Erreur : "+(err&&err.message?err.message:err);
   }
 }
-function delTech(i){
-  if(!askChefPw("supprimer un technicien")) return;
+async function delTech(i){
+  if(!(await askChefPw("supprimer un technicien"))) return;
 let t=techName(techs[i]);if(!askPwFor(t,"supprimer ce technicien"))return;if(!confirm("Supprimer le technicien "+t+" ? Ses relevés resteront, mais avec le nom "+t+"."))return;techs.splice(i,1);if(currentShift&&currentShift.name===t){try{clearCurrentShiftOnly();}catch(e){}}if(editingTech===i)editingTech=-1;saveTechs();window.__techEditVisible=false;renderTechManage();updateTechEditVisibility();renderTechManage();renderTechList();}
 // ---------- PARAMETRES : ajouter / modifier / supprimer ----------
+  updateTechEditVisibility();
+  if(!window.__techEditVisible){ document.querySelectorAll("#techManage button").forEach(function(b){ b.remove(); }); }
+
 function renderParamManage(){document.getElementById("paramManage").innerHTML=PARAMS.map((p,i)=>`<div class="dev"><div><b>${p[1]}</b><br><small>Utilisé par ${devices.filter(d=>d.params.includes(p[0])).length} appareil(s)</small></div><div><button class="mini orange" onclick="editParam(${i})">Modifier</button><button class="mini danger" onclick="delParam(${i})">Supprimer</button></div></div>`).join("")||"<small>Aucun paramètre.</small>";}
 function editParam(i){editingParam=PARAMS[i][0];let label=PARAMS[i][1];let m=label.match(/^(.*) \((.*)\)$/);document.getElementById("paramName").value=m?m[1]:label;document.getElementById("paramUnit").value=m?m[2]:"";document.getElementById("paramMsg").textContent=" ✏️ Tu modifies : "+label+" — change puis clique Enregistrer.";document.getElementById("paramName").focus();}
 function addParam(){if(!needCurrentPw("ajouter un paramètre"))return;let n=document.getElementById("paramName").value.trim();if(!n){document.getElementById("paramMsg").textContent=" ⚠️ Mets le nom du paramètre";return;}let u=document.getElementById("paramUnit").value.trim();let label=u?n+" ("+u+")":n;let key="p_"+String(123456)+"_"+n.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,10);PARAMS.push([key,label]);saveParams();document.getElementById("paramName").value="";document.getElementById("paramUnit").value="";document.getElementById("paramMsg").textContent=" ✅ Paramètre ajouté : "+label;editingParam=null;renderParamManage();renderChecks();}
