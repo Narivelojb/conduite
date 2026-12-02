@@ -36,7 +36,7 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 
 <!-- 1 TECHNICIEN -->
 <div class="card"><button class="toggle-btn" onclick="toggleBox('box-tech')">👨‍🔧 1. Technicien de quart <span id="arrow-box-tech">▼</span></button><div id="box-tech" class="box hidden">
-<div class="grid"><div class="tech-list"><label>Nom du technicien *</label><input id="techName" placeholder="Clique ici pour voir les noms..." autocomplete="off"><div class="suggest" id="suggest"></div></div>
+<div class="grid"><div class="tech-list"><label>Nom du technicien *</label><input id="techName" placeholder="Clique ici pour voir les noms..." autocomplete="off"><div class="suggest" id="suggest"></div><label>Ou choisir un technicien déjà ajouté</label><select id="techSelect" onchange="pickTechFromSelect()"><option value="">— Choisir un technicien —</option></select></div>
 
 <div><label>Heure début *</label><input id="startTime" type="time" value=""></div>
 <div><label>Durée du quart (heures) *</label><input id="duration" type="number" step="0.5" placeholder="Ex : 8"></div></div>
@@ -148,6 +148,17 @@ function setChefPw(){
 }
 function askPwFor(name,action){return askChefPw(action);}
 function needCurrentPw(action){return askChefPw(action);}
+// Liste déroulante des techniciens : le nom ajouté y figure toujours, un clic le met dans le champ Nom
+function renderTechSelect(){
+  var sel=document.getElementById("techSelect"); if(!sel) return;
+  var cur=sel.value;
+  sel.innerHTML='<option value="">— Choisir un technicien —</option>' + techs.map((x,i)=>{var nm=techName(x); return '<option value="'+i+'">'+nm+'</option>';}).join("");
+  if(cur!=="") sel.value=cur;
+}
+function pickTechFromSelect(){
+  var sel=document.getElementById("techSelect"); if(!sel||sel.value==="") return;
+  var nm=techName(techs[parseInt(sel.value,10)]); if(nm) document.getElementById("techName").value=nm;
+}
 techs=techs.map(x=>typeof x==="string"?x:x.name);
 if(!devices.length){devices=[{name:"Moteur 1",params:PARAMS.map(p=>p[0]),color:"#dc2626"},{name:"Moteur 2",params:PARAMS.map(p=>p[0]),color:"#2563eb"},{name:"Pompe eau de mer",params:["p_mer","t_mer"],color:"#059669"}];saveDevices();}
 function toggleTheme(){document.body.classList.toggle("dark");localStorage.setItem("cq_theme",document.body.classList.contains("dark")?"dark":"light")}
@@ -160,7 +171,7 @@ function toggleBox(id){let box=document.getElementById(id);let arrow=document.ge
 function devColorOf(d,i){return d.color||["#dc2626","#2563eb","#059669","#f97316","#7c3aed","#06b6d4","#eab308","#ec4899"][i%8];}
 function setDevColor(c){document.getElementById("devColor").value=c;}
 // ---------- TECHNICIENS : ajouter / modifier / supprimer ----------
-function renderTechManage(){document.getElementById("techManage").innerHTML=techs.map((t,i)=>{let tn=techName(t);return `<div class="dev"><div><b>${tn}</b><br><small>${releves.filter(r=>r.tech===tn).length} relevé(s)</small></div><div><button class="mini orange" onclick="editTech(${i})">Modifier</button><button class="mini danger" onclick="delTech(${i})">Supprimer</button></div></div>`;}).join("")||"<small>Aucun technicien pour l'instant. Crée-en un en haut.</small>";}
+function renderTechManage(){renderTechSelect();document.getElementById("techManage").innerHTML=techs.map((t,i)=>{let tn=techName(t);return `<div class="dev"><div><b>${tn}</b><br><small>${releves.filter(r=>r.tech===tn).length} relevé(s)</small></div><div><button class="mini orange" onclick="editTech(${i})">Modifier</button><button class="mini danger" onclick="delTech(${i})">Supprimer</button></div></div>`;}).join("")||"<small>Aucun technicien pour l'instant. Crée-en un en haut.</small>";}
 function editTech(i){if(!askPwFor(techName(techs[i]),"modifier ce technicien"))return;editingTech=i;document.getElementById("techEditName").value=techName(techs[i]);document.getElementById("techName").value=techName(techs[i]);document.getElementById("techEditMsg").textContent=" ✏️ Tu modifies : "+techName(techs[i])+" — change le nom puis clique Enregistrer.";document.getElementById("techEditName").focus();}
 function saveTechEdit(){
   if(!askChefPw("ajouter / modifier un technicien")) return;
@@ -183,9 +194,9 @@ function saveTechEdit(){
     }
     editingTech=-1;
   }
-  document.getElementById("techEditName").value=""; renderTechManage(); renderTechList(); renderTable(); renderHistory(); updateTopStatus();
+  document.getElementById("techEditName").value=""; renderTechManage(); renderTechList(); renderTechSelect(); renderTable(); renderHistory(); updateTopStatus();
 }
-function delTech(i){let t=techName(techs[i]);if(!askPwFor(t,"supprimer ce technicien"))return;if(!confirm("Supprimer le technicien "+t+" ? Ses relevés resteront, mais avec le nom "+t+"."))return;techs.splice(i,1);if(currentShift&&currentShift.name===t){try{clearCurrentShiftOnly();}catch(e){}}if(editingTech===i)editingTech=-1;saveTechs();renderTechManage();renderTechList();}
+function delTech(i){let t=techName(techs[i]);if(!askPwFor(t,"supprimer ce technicien"))return;if(!confirm("Supprimer le technicien "+t+" ? Ses relevés resteront, mais avec le nom "+t+"."))return;techs.splice(i,1);if(currentShift&&currentShift.name===t){try{clearCurrentShiftOnly();}catch(e){}}if(editingTech===i)editingTech=-1;saveTechs();renderTechSelect();renderTechManage();renderTechList();}
 // ---------- PARAMETRES : ajouter / modifier / supprimer ----------
 function renderParamManage(){document.getElementById("paramManage").innerHTML=PARAMS.map((p,i)=>`<div class="dev"><div><b>${p[1]}</b><br><small>Utilisé par ${devices.filter(d=>d.params.includes(p[0])).length} appareil(s)</small></div><div><button class="mini orange" onclick="editParam(${i})">Modifier</button><button class="mini danger" onclick="delParam(${i})">Supprimer</button></div></div>`).join("")||"<small>Aucun paramètre.</small>";}
 function editParam(i){editingParam=PARAMS[i][0];let label=PARAMS[i][1];let m=label.match(/^(.*) \((.*)\)$/);document.getElementById("paramName").value=m?m[1]:label;document.getElementById("paramUnit").value=m?m[2]:"";document.getElementById("paramMsg").textContent=" ✏️ Tu modifies : "+label+" — change puis clique Enregistrer.";document.getElementById("paramName").focus();}
@@ -266,19 +277,18 @@ function startShift(){
   let st=document.getElementById("startTime").value;
   let durRaw=document.getElementById("duration").value;
   let dur=parseFloat(durRaw);
-  // Les 3 champs sont obligatoires : sans les 3, le quart ne démarre pas
   if(!n){document.getElementById("techMsg").textContent=" ⚠️ Mets le nom du technicien (obligatoire)";document.getElementById("techName").focus();return;}
   if(!st){document.getElementById("techMsg").textContent=" ⚠️ Mets l'heure de début (obligatoire)";document.getElementById("startTime").focus();return;}
   if(!durRaw||!(dur>0)){document.getElementById("techMsg").textContent=" ⚠️ Mets la durée du quart (obligatoire)";document.getElementById("duration").focus();return;}
   let idx=findTech(n);
-  if(idx<0){techs.push(n);saveTechs();}
+  if(idx<0){techs.push(n);saveTechs();renderTechSelect();}
   currentShift={name:n,start:st,dur:String(dur),date:new Date().toLocaleDateString("fr-FR")};
   localStorage.setItem("cq_shift",JSON.stringify(currentShift));
   document.getElementById("currentTech").textContent=n+" - "+currentShift.date+" "+currentShift.start+" ("+currentShift.dur+"h)";
   document.getElementById("techMsg").textContent=" Quart démarré ✓";
-  updateTopStatus();renderTechList();renderTechManage();calcEnd();
+  updateTopStatus();renderTechList();renderTechManage();renderTechSelect();calcEnd();
 }
-function renderTechList(){document.getElementById("techList").innerHTML=techs.map((t,i)=>{t=techName(t);let list=releves.filter(r=>r.tech===t);return `<div class="dev" onclick="showTechByIndex(${i})"><div><b>${t}</b><br><small>${list.length} relevé(s) - clique pour voir sa fiche</small></div><span>👁️ Voir</span></div><div id="tech-detail-${i}"></div>`}).join("")||"Aucun technicien.";}
+function renderTechList(){renderTechSelect();document.getElementById("techList").innerHTML=techs.map((t,i)=>{t=techName(t);let list=releves.filter(r=>r.tech===t);return `<div class="dev" onclick="showTechByIndex(${i})"><div><b>${t}</b><br><small>${list.length} relevé(s) - clique pour voir sa fiche</small></div><span>👁️ Voir</span></div><div id="tech-detail-${i}"></div>`}).join("")||"Aucun technicien.";}
 function showTechByIndex(i){let t=techName(techs[i]);let list=releves.filter(r=>r.tech===t);document.getElementById("tech-detail-"+i).innerHTML=list.length?list.map(r=>`<div style="border:1px solid var(--border);padding:8px;border-radius:8px;margin:6px 0"><b>${r.date} ${r.time} - ${r.device}</b><br>${formatVals(r.vals)}${r.remarque?"<br>Remarque: "+r.remarque:""}</div>`).join(""):"<small>Aucun relevé pour ce technicien.</small>";}
 function formatVals(v){return Object.entries(v).map(([k,val])=>{let f=PARAMS.find(p=>p[0]===k);return `${f?f[1]:k}: <b>${val}</b>`}).join(" | ")}
 function isAlert(vals){return (vals.t_huile&&vals.t_huile>85)||(vals.ed_haute&&vals.ed_haute>90)||(vals.p_mer&&(vals.p_mer<1||vals.p_mer>6))||(vals.p_huile&&(vals.p_huile<2||vals.p_huile>8))}
@@ -301,14 +311,14 @@ function clearShift(){
   if(!confirm("Effacer le quart en cours ? Les relevés restent dans l'historique par appareil."))return;
   clearCurrentShiftOnly(); document.getElementById("tableWrap").innerHTML="<small>Quart effacé.</small>"; updateTopStatus();
 }
-let techInput=document.getElementById("techName");techInput.addEventListener("focus",showSuggest);techInput.addEventListener("input",showSuggest);
+let techInput=document.getElementById("techName");techInput.addEventListener("focus",showSuggest);techInput.addEventListener("input",showSuggest);techInput.addEventListener("click",showSuggest);
 function showSuggest(){let v=techInput.value.toLowerCase();let list=techs.map(techName).filter(t=>t.toLowerCase().includes(v));let s=document.getElementById("suggest");if(!list.length){s.style.display="none";return;}s.style.display="block";s.innerHTML=list.map(t=>`<div onclick="pickTechByIndex(${findTech(t)})">${t}</div>`).join("")+'<div onclick="hideSuggest()">+ Nouveau nom : taper et créer</div>';}
 function pickTechByIndex(i){techInput.value=techName(techs[i]);hideSuggest();}
 function hideSuggest(){document.getElementById("suggest").style.display="none";}
 document.addEventListener("click",e=>{if(!e.target.closest(".tech-list"))hideSuggest();});
 document.getElementById("releveTime").value=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 renderChecks();renderDevices();renderReleveFields();renderTable();renderTechList();renderTechManage();renderParamManage();
-let savedShift=JSON.parse(localStorage.getItem("cq_shift")||"null");if(savedShift){currentShift=savedShift;document.getElementById("currentTech").textContent=savedShift.name+" - "+savedShift.date;try{if(savedShift.start)document.getElementById("startTime").value=savedShift.start;}catch(e){}try{if(savedShift.dur)document.getElementById("duration").value=savedShift.dur;}catch(e){}} updateChefPwState(); updateTopStatus();
+let savedShift=JSON.parse(localStorage.getItem("cq_shift")||"null");if(savedShift){currentShift=savedShift;document.getElementById("currentTech").textContent=savedShift.name+" - "+savedShift.date;try{if(savedShift.start)document.getElementById("startTime").value=savedShift.start;}catch(e){}try{if(savedShift.dur)document.getElementById("duration").value=savedShift.dur;}catch(e){}} updateChefPwState();renderTechSelect(); updateTopStatus();
 setInterval(()=>{updateTopStatus();if(currentShift && parseFloat(currentShift.dur)>0){calcEnd();return;}calcEnd();let st=document.getElementById("startTime").value,dur=parseFloat(document.getElementById("duration").value);if(!st||!dur){document.getElementById("remaining").textContent="-";return;}let [h,m]=st.split(":").map(Number);let now=new Date();let end=new Date();end.setHours(h,m,0,0);end.setMinutes(end.getMinutes()+dur*60);let diff=end-now;if(diff<=0){document.getElementById("remaining").textContent="Quart terminé";return;}let hh=Math.floor(diff/3600000),mm=Math.floor((diff%3600000)/60000),ss=Math.floor((diff%60000)/1000);document.getElementById("remaining").textContent=hh+"h "+String(mm).padStart(2,"0")+"min "+String(ss).padStart(2,"0")+"s";},1000);
 function graphParamOptions(){let di=parseInt(document.getElementById("graphDev").value||"0");let d=devices[di];if(!d)return;let sel=document.getElementById("graphParam");let old=sel.value;sel.innerHTML=d.params.map(k=>{let f=PARAMS.find(p=>p[0]===k);return `<option value="${k}">${f?f[1]:k}</option>`}).join("");if(d.params.includes(old))sel.value=old;}
 function renderGraph(){let devSel=document.getElementById("graphDev");if(!devSel||!devices.length)return;let di=parseInt(devSel.value||"0");if(!devices[di])di=0;devSel.value=di;graphParamOptions();let d=devices[di];let param=document.getElementById("graphParam").value||d.params[0];let col=devColorOf(d,di);let label=PARAMS.find(p=>p[0]===param);document.getElementById("graphTitle").innerHTML='<span class="dot" style="background:'+col+'"></span>'+d.name+' — '+(label?label[1]:param);let list=releves.filter(r=>r.device===d.name&&r.vals[param]!==undefined).slice().reverse();let canvas=document.getElementById("graphCanvas");let ctx=canvas.getContext("2d");let W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);if(!list.length){ctx.fillStyle="#888";ctx.font="18px Arial";ctx.fillText("Aucun relevé pour ce paramètre pour l'instant.",20,40);document.getElementById("graphStats").textContent="";document.getElementById("graphLegend").innerHTML="";document.getElementById("graphPoints").innerHTML="<small>Fais des relevés, la courbe va se dessiner toute seule.</small>";return;}let vals=list.map(r=>parseFloat(r.vals[param]));let mn=Math.min(...vals),mx=Math.max(...vals);if(mn===mx){mn-=1;mx+=1;}let padL=55,padR=15,padT=15,padB=35;let x=i=>padL+(W-padL-padR)*(list.length===1?0.5:i/(list.length-1));let y=v=>padT+(H-padT-padB)*(1-(v-mn)/(mx-mn));ctx.strokeStyle="rgba(128,128,128,0.3)";ctx.fillStyle="#888";ctx.font="12px Arial";ctx.lineWidth=1;for(let g=0;g<=4;g++){let v=mn+(mx-mn)*g/4;let yy=y(v);ctx.beginPath();ctx.moveTo(padL,yy);ctx.lineTo(W-padR,yy);ctx.stroke();ctx.fillText(String(Math.round(v*10)/10),5,yy+4);}ctx.fillText("Ancien",padL,H-8);ctx.fillText("Récent",W-60,H-8);ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();list.forEach((r,i)=>{if(i===0)ctx.moveTo(x(i),y(vals[i]));else ctx.lineTo(x(i),y(vals[i]));});ctx.stroke();list.forEach((r,i)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(x(i),y(vals[i]),5,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x(i),y(vals[i]),2,0,Math.PI*2);ctx.fill();});ctx.fillStyle=col;ctx.font="bold 16px Arial";ctx.fillText("Dernier : "+vals[vals.length-1],padL+10,padT+18);document.getElementById("graphStats").innerHTML=" &nbsp;|&nbsp; <b>"+list.length+" relevé(s)</b> &nbsp;|&nbsp; Min : <b>"+mn+"</b> &nbsp;|&nbsp; Max : <b>"+mx+"</b> &nbsp;|&nbsp; Premier : <b>"+vals[0]+"</b> &nbsp;|&nbsp; Dernier : <b>"+vals[vals.length-1]+"</b>";document.getElementById("graphLegend").innerHTML=list.map((r,i)=>`<span><span class="dot" style="background:${col}"></span>${r.date} ${r.time} (${r.tech}) : <b>${vals[i]}</b></span>`).join("");document.getElementById("graphPoints").innerHTML="<small>Évolution : "+(vals[vals.length-1]>vals[0]?"📈 En hausse de "+(Math.round((vals[vals.length-1]-vals[0])*10)/10):vals[vals.length-1]<vals[0]?"📉 En baisse de "+(Math.round((vals[0]-vals[vals.length-1])*10)/10):"➡️ Stable")+" depuis le premier relevé.</small>";}
