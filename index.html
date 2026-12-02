@@ -84,8 +84,11 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <label>Choisir un appareil</label><select id="histSelect" onchange="renderHistory()"></select><div id="history"></div>
 </div></div>
 
+<!-- ARCHIVES PDF -->
+<div class="card"><button class="toggle-btn" onclick="toggleBox('box-archives')">📁 6. Archives PDF des quarts <span id="arrow-box-archives">▼</span></button><div id="box-archives" class="box hidden"><p><small>Les fiches PDF sont créées automatiquement 5 minutes avant la fin du quart. Seuls les appareils ayant au moins un relevé du technicien sont inclus.</small></p><div id="shiftArchives"></div></div></div>
+
 <!-- 6 GRAPHE -->
-<div class="card"><button class="toggle-btn" onclick="toggleBox('box-graph')">📈 6. Graphe - évolution de chaque appareil <span id="arrow-box-graph">▼</span></button><div id="box-graph" class="box hidden">
+<div class="card"><button class="toggle-btn" onclick="toggleBox('box-graph')">📈 7. Graphe - évolution de chaque appareil <span id="arrow-box-graph">▼</span></button><div id="box-graph" class="box hidden">
 <div class="grid"><div><label>Appareil</label><select id="graphDev" onchange="renderGraph()"></select></div><div><label>Paramètre à voir</label><select id="graphParam" onchange="renderGraph()"></select></div></div>
 <p><b id="graphTitle">-</b> &nbsp; <span id="graphStats"></span></p><canvas id="graphCanvas" class="graph" width="900" height="280"></canvas><div class="graph-legend" id="graphLegend"></div><div id="graphPoints"></div>
 </div></div>
@@ -101,7 +104,7 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <p><small>Ce nom s'affiche <b>juste sous « Relevé des paramètres », tout en haut de la page</b>, pour tout le monde. <b>Seul le chef</b> peut le changer : le pass chef est demandé à chaque fois.</small></p>
 </div></div>
 
-<div class="card"><button class="toggle-btn" onclick="toggleBox('box-save')">💾 7. Sauvegarde et réinitialisation des données <span id="arrow-box-save">▼</span></button><div id="box-save" class="box hidden">
+<div class="card"><button class="toggle-btn" onclick="toggleBox('box-save')">💾 8. Sauvegarde et réinitialisation des données <span id="arrow-box-save">▼</span></button><div id="box-save" class="box hidden">
 <p><small>💾 <b>Sauvegarde :</b> télécharge une copie de tous tes appareils, techniciens, relevés et paramètres.<br>🔄 <b>Réinitialisation :</b> efface tout et repart de zéro. Attention, c'est définitif.</small></p>
 <button class="green" onclick="exportData()">💾 Sauvegarder (télécharger une copie)</button>
 <button onclick="document.getElementById('importFile').click()">📂 Restaurer une sauvegarde</button><input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
@@ -118,17 +121,6 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 </div>
 </div></div>
 
-<div class="card"><button class="toggle-btn" onclick="toggleBox('box-reports')">📄 8. Rapports de fin de quart (PDF) <span id="arrow-box-reports">▼</span></button><div id="box-reports" class="box hidden">
-<p><small>5 minutes avant la fin du quart, l'appli crée toute seule un rapport avec <b>seulement les tableaux des appareils que le technicien a remplis pendant ce quart</b>. <b>Pas de graphe.</b> Les appareils non remplis ne sont pas dedans. Le rapport reste enregistré ici.</small></p>
-<button class="orange" onclick="manualEndReport()">📄 Générer le rapport du quart en cours</button> <span id="reportMsg"></span>
-<div id="endReportsList" style="margin-top:10px"></div>
-</div></div>
-
-<div id="reportPrintView" style="display:none;border:2px solid #1d4ed8;border-radius:10px;padding:14px;margin:10px 0;background:#fff">
-<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="green" onclick="window.print()">🖨️ Enregistrer en PDF</button><button class="ghost" onclick="closeEndReport()">Fermer</button></div>
-<div id="reportPrintContent"></div>
-</div>
-
 <div class="card no-print"><button onclick="window.print()">🖨️ Imprimer / PDF</button> <button class="danger" onclick="clearShift()">Effacer le quart en cours</button></div>
 </div>
 <div id="chefPwModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center">
@@ -140,14 +132,6 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <div style="display:flex;gap:8px"><button class="orange" onclick="chefPwModalOk()">OK</button><button class="ghost" onclick="chefPwModalCancel()">Annuler</button></div>
 </div>
 </div>
-<style>
-@media print {
-  body * { visibility: hidden; }
-  #reportPrintView, #reportPrintView * { visibility: visible; }
-  #reportPrintView { display: block !important; position: absolute; left: 0; top: 0; width: 100%; border: none !important; margin: 0 !important; }
-  #reportPrintView .no-print { display: none !important; }
-}
-</style>
 <script>
 let PARAMS=JSON.parse(localStorage.getItem("cq_params")||"null")||[["tours","Tours moteur (tr/min)"],["ed_basse","Temp eau douce basse (°C)"],["ed_haute","Temp eau douce haute (°C)"],["t_huile","Temp huile (°C)"],["p_huile","Pression huile (bar)"],["p_mer","Pression eau de mer (bar)"],["t_mer","Temp eau de mer (°C)"]];
 let devices=JSON.parse(localStorage.getItem("cq_devices")||"[]");
@@ -176,107 +160,6 @@ async function saveBottomName(){
   if(!(await askChefPw("changer le nom sous le titre"))) return;
   bottomNameSet(v);
   if(msg) msg.textContent = v ? " ✅ Nom sous le titre enregistré : "+v+" — le pass sera redemandé pour le prochain changement." : " ✅ Nom sous le titre effacé.";
-}
-/* ---------- Rapports de fin de quart (PDF) ---------- */
-let endReports=JSON.parse(localStorage.getItem("cq_reports")||"[]");
-function saveEndReports(){localStorage.setItem("cq_reports",JSON.stringify(endReports));try{if(window.__pushCloud)window.__pushCloud();}catch(e){}}
-function minutesOf(hhmm){ if(!hhmm) return NaN; var p=String(hhmm).split(":"); return (parseInt(p[0],10)||0)*60 + (parseInt(p[1],10)||0); }
-function addDaysFr(dateStr,n){ try{ var p=String(dateStr).split("/"); var d=new Date(parseInt(p[2],10),parseInt(p[1],10)-1,parseInt(p[0],10)); d.setDate(d.getDate()+n); return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear(); }catch(e){ return dateStr; } }
-function shiftKeyOf(s){ return (s.name||"")+"|"+(s.date||"")+"|"+(s.start||""); }
-function releveInShift(r,s){
-  if(!r || r.tech!==s.name) return false;
-  var startMin=minutesOf(s.start), durH=parseDurToHours(s.dur);
-  if(!(durH>0)) return false;
-  var endMin=startMin+durH*60, rMin=minutesOf(r.time);
-  if(endMin<=1440){ return r.date===s.date && rMin>=startMin && rMin<=endMin; }
-  return (r.date===s.date && rMin>=startMin) || (r.date===addDaysFr(s.date,1) && rMin<=endMin-1440);
-}
-function buildEndReport(s){
-  var end=shiftEndDate();
-  var endStr = end ? String(end.getHours()).padStart(2,"0")+":"+String(end.getMinutes()).padStart(2,"0") : "?";
-  var rows=releves.filter(function(r){ return releveInShift(r,s); });
-  var byDev={};
-  rows.forEach(function(r){ (byDev[r.device]=byDev[r.device]||[]).push(r); });
-  var devList=devices.map(function(d){return d.name;}).filter(function(n){ return byDev[n] && byDev[n].length; });
-  Object.keys(byDev).forEach(function(n){ if(devList.indexOf(n)<0) devList.push(n); });
-  var devs=devList.map(function(n){
-    var list=byDev[n].slice().sort(function(a,b){ return minutesOf(a.time)-minutesOf(b.time); });
-    return {name:n, rows:list.map(function(r){ return {time:r.time, vals:r.vals||{}, remarque:r.remarque||""}; })};
-  });
-  return {id:Date.now(), key:shiftKeyOf(s), tech:s.name, date:s.date, start:s.start, end:endStr, ship:bottomNameGet(), devices:devs};
-}
-function maybeGenerateEndReport(){
-  try{
-    if(!currentShift || !currentShift.name) return;
-    var end=shiftEndDate(); if(!end) return;
-    var diff=end-new Date();
-    if(diff>5*60*1000 || diff<=0) return;
-    var key=shiftKeyOf(currentShift);
-    if(endReports.some(function(r){ return r.key===key; })) return;
-    var rep=buildEndReport(currentShift);
-    if(!rep.devices.length) return;
-    endReports.unshift(rep); saveEndReports(); renderEndReports();
-    var msg=document.getElementById("reportMsg"); if(msg) msg.textContent=" ✅ Rapport de fin de quart créé pour "+rep.tech+" ("+rep.date+") — voir rubrique 8.";
-    showEndReportToast("📄 Rapport de fin de quart créé pour "+rep.tech);
-  }catch(e){}
-}
-function showEndReportToast(msg){
-  var el=document.getElementById("endReportToast");
-  if(!el){ el=document.createElement("div"); el.id="endReportToast"; el.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1d4ed8;color:#fff;padding:12px 18px;border-radius:10px;z-index:10000;box-shadow:0 6px 20px rgba(0,0,0,.35);font-weight:700"; document.body.appendChild(el); }
-  el.textContent=msg; el.style.display="block";
-  clearTimeout(window.__endReportToastT); window.__endReportToastT=setTimeout(function(){ el.style.display="none"; }, 8000);
-}
-function manualEndReport(){
-  if(!currentShift || !currentShift.name){ var m=document.getElementById("reportMsg"); if(m) m.textContent=" ⚠️ Aucun quart en cours."; return; }
-  var rep=buildEndReport(currentShift);
-  if(!rep.devices.length){ var m2=document.getElementById("reportMsg"); if(m2) m2.textContent=" ⚠️ Aucun relevé rempli par "+currentShift.name+" pendant ce quart."; return; }
-  var idx=endReports.findIndex(function(r){ return r.key===rep.key; });
-  if(idx>=0){ rep.id=endReports[idx].id; endReports[idx]=rep; } else { endReports.unshift(rep); }
-  saveEndReports(); renderEndReports();
-  var m3=document.getElementById("reportMsg"); if(m3) m3.textContent=" ✅ Rapport (re)généré pour "+rep.tech+" — "+rep.devices.length+" appareil(s).";
-}
-function renderEndReports(){
-  var el=document.getElementById("endReportsList"); if(!el) return;
-  if(!endReports.length){ el.innerHTML="<small>Aucun rapport pour le moment. Le rapport se crée tout seul 5 minutes avant la fin du quart.</small>"; return; }
-  el.innerHTML=endReports.map(function(r){
-    var nb=r.devices.reduce(function(a,d){ return a+d.rows.length; },0);
-    var devNames=r.devices.map(function(d){ return d.name; }).join(", ");
-    return '<div class="dev"><div><b>📄 '+r.date+' — '+r.tech+'</b><br><small>Quart : '+r.start+' → '+r.end+' &nbsp;|&nbsp; '+(r.ship||"sans nom navire / société")+'<br>'+r.devices.length+' appareil(s) : '+devNames+' &nbsp;|&nbsp; '+nb+' relevé(s)</small></div><div><button class="mini green" onclick="viewEndReport('+r.id+')">📄 Voir / PDF</button> <button class="mini orange" onclick="regenEndReport('+r.id+')">↻ Régénérer</button> <button class="mini danger" onclick="delEndReport('+r.id+')">🗑️</button></div></div>';
-  }).join("");
-}
-function reportToHTML(r){
-  var h='<div style="text-align:center"><h2 style="margin:0">Relevé des paramètres</h2>';
-  if(r.ship) h+='<div style="font-size:19px;margin-top:4px">🚢 <b>'+String(r.ship).replace(/</g,"&lt;")+'</b></div>';
-  h+='<p style="margin:6px 0"><b>Technicien :</b> '+String(r.tech).replace(/</g,"&lt;")+' &nbsp;|&nbsp; <b>Date :</b> '+r.date+' &nbsp;|&nbsp; <b>Quart :</b> '+r.start+' → '+r.end+'</p></div>';
-  r.devices.forEach(function(d){
-    var keys=[]; PARAMS.forEach(function(pp){ if(d.rows.some(function(row){ return row.vals[pp[0]]!==undefined; })) keys.push(pp); });
-    h+='<h3 style="margin:18px 0 6px">📟 '+String(d.name).replace(/</g,"&lt;")+'</h3>';
-    h+='<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse;font-size:14px"><tr><th>Heure</th>'+keys.map(function(k){ return "<th>"+String(k[1]).replace(/</g,"&lt;")+"</th>"; }).join("")+'<th>Remarque</th></tr>';
-    d.rows.forEach(function(row){
-      h+='<tr><td>'+row.time+'</td>'+keys.map(function(k){ return "<td>"+(row.vals[k[0]]??"-")+"</td>"; }).join("")+'<td>'+String(row.remarque||"-").replace(/</g,"&lt;")+'</td></tr>';
-    });
-    h+='</table>';
-  });
-  return h;
-}
-function viewEndReport(id){
-  var r=endReports.find(function(x){ return x.id===id; }); if(!r) return;
-  document.getElementById("reportPrintContent").innerHTML=reportToHTML(r);
-  var v=document.getElementById("reportPrintView"); v.style.display="block";
-  try{ v.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){}
-}
-function closeEndReport(){ var v=document.getElementById("reportPrintView"); if(v) v.style.display="none"; }
-function regenEndReport(id){
-  var r=endReports.find(function(x){ return x.id===id; }); if(!r) return;
-  var s={name:r.tech, date:r.date, start:r.start, dur:r.end && r.start ? (function(){ var m=minutesOf(r.end)-minutesOf(r.start); if(m<=0) m+=1440; return (Math.floor(m/60)+":"+String(m%60).padStart(2,"0")); })() : "08:00"};
-  var rep=buildEndReport(s); rep.id=r.id; rep.key=r.key; rep.ship=r.ship;
-  var idx=endReports.findIndex(function(x){ return x.id===id; }); endReports[idx]=rep;
-  saveEndReports(); renderEndReports(); viewEndReport(id);
-}
-async function delEndReport(id){
-  if(!(await askChefPw("supprimer un rapport de fin de quart"))) return;
-  endReports=endReports.filter(function(x){ return x.id!==id; });
-  saveEndReports(); renderEndReports();
 }
 function parseDurToHours(v){ if(v==null) return NaN; var s=String(v).trim(); if(!s) return NaN; if(s.indexOf(":")>=0){ var parts=s.split(":"); var hh=parseInt(parts[0],10)||0, mm=parseInt(parts[1],10)||0; return hh + mm/60; } return parseFloat(s); }
 function durToTimeStr(v){ if(v==null) return ""; var s=String(v).trim(); if(!s) return ""; if(s.indexOf(":")>=0){ var pp=s.split(":"); return String(parseInt(pp[0],10)).padStart(2,"0")+":"+String(parseInt(pp[1],10)||0).padStart(2,"0"); } var h=parseDurToHours(s); if(!(h>0)) return ""; var hh2=Math.floor(h), mm2=Math.round((h-hh2)*60); if(mm2===60){hh2++;mm2=0;} return String(hh2).padStart(2,"0")+":"+String(mm2).padStart(2,"0"); }
@@ -369,7 +252,7 @@ function saveDevices(){localStorage.setItem("cq_devices",JSON.stringify(devices)
 function saveReleves(){localStorage.setItem("cq_releves",JSON.stringify(releves));try{if(window.__pushCloud)window.__pushCloud();}catch(e){}}
 function saveTechs(){localStorage.setItem("cq_techs",JSON.stringify(techs));try{if(window.__pushCloud)window.__pushCloud();}catch(e){}}
 function saveParams(){localStorage.setItem("cq_params",JSON.stringify(PARAMS));try{if(window.__pushCloud)window.__pushCloud();}catch(e){}}
-function toggleBox(id){let box=document.getElementById(id);let arrow=document.getElementById("arrow-"+id);let wasHidden=box.classList.contains("hidden");box.classList.toggle("hidden");if(arrow)arrow.textContent=wasHidden?"▲":"▼";if(wasHidden){if(id==="box-releve")renderReleveFields();if(id==="box-hist")renderHistory();if(id==="box-fiches")renderTechList();if(id==="box-graph")renderGraph();if(id==="box-tech")renderTechManage();if(id==="box-dev"){renderParamManage();renderChecks();}}}
+function toggleBox(id){let box=document.getElementById(id);let arrow=document.getElementById("arrow-"+id);let wasHidden=box.classList.contains("hidden");box.classList.toggle("hidden");if(arrow)arrow.textContent=wasHidden?"▲":"▼";if(wasHidden){if(id==="box-releve")renderReleveFields();if(id==="box-hist")renderHistory();if(id==="box-fiches")renderTechList();if(id==="box-graph")renderGraph();if(id==="box-archives")renderShiftArchives();if(id==="box-tech")renderTechManage();if(id==="box-dev"){renderParamManage();renderChecks();}}}
 function devColorOf(d,i){return d.color||["#dc2626","#2563eb","#059669","#f97316","#7c3aed","#06b6d4","#eab308","#ec4899"][i%8];}
 function setDevColor(c){document.getElementById("devColor").value=c;}
 // ---------- TECHNICIENS : ajouter / modifier / supprimer ----------
@@ -500,4 +383,207 @@ function startShift(){
   document.getElementById("techMsg").textContent=" Quart démarré ✓";
   updateTopStatus();renderTechList();renderTechManage();calcEnd();
 }
-function renderTechList(){document.getElementById("techList").innerHTML=techs.map((t,i)=>{t=techName(t);let list=releves.filter(r=>r.tech===t);return `<div class="dev" onclick="showTechByIndex(${i})"><div><b>${t}</b><br><small>${list.length} relevé(s) - clique pour voir sa fiche</small></div><span>👁️ V
+function renderTechList(){document.getElementById("techList").innerHTML=techs.map((t,i)=>{t=techName(t);let list=releves.filter(r=>r.tech===t);return `<div class="dev" onclick="showTechByIndex(${i})"><div><b>${t}</b><br><small>${list.length} relevé(s) - clique pour voir sa fiche</small></div><span>👁️ Voir</span></div><div id="tech-detail-${i}"></div>`}).join("")||"Aucun technicien.";}
+function showTechByIndex(i){let t=techName(techs[i]);let list=releves.filter(r=>r.tech===t);document.getElementById("tech-detail-"+i).innerHTML=list.length?list.map(r=>`<div style="border:1px solid var(--border);padding:8px;border-radius:8px;margin:6px 0"><b>${r.date} ${r.time} - ${r.device}</b><br>${formatVals(r.vals)}${r.remarque?"<br>Remarque: "+r.remarque:""}</div>`).join(""):"<small>Aucun relevé pour ce technicien.</small>";}
+function formatVals(v){return Object.entries(v).map(([k,val])=>{let f=PARAMS.find(p=>p[0]===k);return `${f?f[1]:k}: <b>${val}</b>`}).join(" | ")}
+function isAlert(vals){return (vals.t_huile&&vals.t_huile>85)||(vals.ed_haute&&vals.ed_haute>90)||(vals.p_mer&&(vals.p_mer<1||vals.p_mer>6))||(vals.p_huile&&(vals.p_huile<2||vals.p_huile>8))}
+function saveReleve(){if(selected===null){document.getElementById("saveMsg").textContent=" Clique d'abord sur un appareil (onglet 2)";return;}
+let vals={};document.querySelectorAll("#releveFields input").forEach(i=>{if(i.value!=="")vals[i.dataset.k]=i.value});
+if(!Object.keys(vals).length&&!document.getElementById("remarque").value){document.getElementById("saveMsg").textContent=" Remplis au moins une valeur";return;}
+let now=new Date();let r={tech:currentShift?currentShift.name:document.getElementById("techName").value||"Sans nom",date:now.toLocaleDateString("fr-FR"),time:document.getElementById("releveTime").value||now.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}),device:devices[selected].name,vals,remarque:document.getElementById("remarque").value};
+if(editingReleve>=0){releves[editingReleve]={...releves[editingReleve],vals:r.vals,remarque:r.remarque,time:r.time};editingReleve=-1;document.getElementById("saveMsg").textContent=" ✅ Relevé modifié ✓";}else{releves.unshift(r);document.getElementById("saveMsg").textContent=" Relevé enregistré ✓";}saveReleves();document.querySelectorAll("#releveFields input").forEach(i=>i.value="");document.getElementById("remarque").value="";renderTable();renderTechList();renderTechManage();renderHistory();if(!document.getElementById('box-graph').classList.contains('hidden'))renderGraph();}
+function renderTable(){let list=releves;if(!list.length){document.getElementById("tableWrap").innerHTML="<small>Aucun relevé pour ce quart.</small>";return;}
+let cols=PARAMS.map(p=>p[0]);let used=cols.filter(c=>list.some(r=>r.vals[c]!==undefined));
+let rows=list.map((r,i)=>{let di=devices.findIndex(d=>d.name===r.device);let col=di>=0?devColorOf(devices[di],di):"#2563eb";return `<tr class="${isAlert(r.vals)?"alert2":""}" style="border-top:4px solid ${col}"><td><div class="colorbar" style="background:${col}"></div></td><td>${r.time}</td><td><span class="dot" style="background:${col}"></span>${r.device}</td><td>${r.tech}</td>${used.map(c=>`<td>${r.vals[c]??"-"}</td>`).join("")}<td>${r.remarque||"-"}</td><td><button onclick="editReleve(${i})">Modifier</button> <button class="danger" onclick="delReleve(${i})">X</button></td></tr>`;}).join("");
+document.getElementById("tableWrap").innerHTML=`<table><tr><th>Barre</th><th>Heure</th><th>Appareil</th><th>Technicien</th>${used.map(c=>{let f=PARAMS.find(p=>p[0]===c);return `<th>${f?f[1]:c}</th>`}).join("")}<th>Remarque</th><th></th></tr>${rows}</table>`;}
+let editingReleve=-1;
+function editReleve(i){let r=releves[i];if(!askPwFor(r.tech,"modifier ce relevé"))return;editingReleve=i;selected=devices.findIndex(d=>d.name===r.device);renderDevices();renderReleveFields();document.querySelectorAll("#releveFields input").forEach(inp=>{if(r.vals[inp.dataset.k]!==undefined)inp.value=r.vals[inp.dataset.k];});document.getElementById("remarque").value=r.remarque||"";document.getElementById("releveTime").value=r.time;document.getElementById("saveMsg").textContent=" ✏️ Tu modifies le relevé de "+r.tech+" ("+r.device+" "+r.time+") — change les valeurs puis Enregistrer.";toggleBoxForce("box-releve");document.getElementById("box-releve").scrollIntoView({behavior:"smooth"});}
+function toggleBoxForce(id){let box=document.getElementById(id);if(box.classList.contains("hidden"))toggleBox(id);}
+function delReleve(i){let r=releves[i];if(!askPwFor(r.tech,"supprimer ce relevé"))return;if(!confirm("Supprimer ce relevé ?"))return;releves.splice(i,1);saveReleves();renderTable();renderTechList();renderTechManage();renderHistory();}
+function renderHistory(){let idx=document.getElementById("histSelect").value;if(idx===""||!devices[idx]){document.getElementById("history").innerHTML="";return;}
+let name=devices[idx].name;let list=releves.filter(r=>r.device===name);document.getElementById("history").innerHTML=list.length?list.map(r=>{let di=devices.findIndex(d=>d.name===r.device);let col=di>=0?devColorOf(devices[di],di):"#2563eb";return `<div style="border:1px solid var(--border);padding:8px;border-radius:8px;margin:6px 0"><span class="dot" style="background:${col}"></span><b>${r.date} ${r.time} - ${r.tech}</b><br>${formatVals(r.vals)}${r.remarque?"<br>Remarque: "+r.remarque:""}</div>`}).join(""):"<small>Aucun relevé pour "+name+"</small>";}
+function clearShift(){
+  if(!confirm("Effacer le quart en cours ? Les relevés restent dans l'historique par appareil."))return;
+  clearCurrentShiftOnly(); document.getElementById("tableWrap").innerHTML="<small>Quart effacé.</small>"; updateTopStatus();
+}
+let techInput=document.getElementById("techName");techInput.addEventListener("focus",showSuggest);techInput.addEventListener("input",showSuggest);techInput.addEventListener("click",showSuggest);techInput.addEventListener("input",()=>{var e=document.getElementById("techEditName"); if(e) e.value=techInput.value;});
+function showSuggest(){let v=techInput.value.toLowerCase();let list=techs.map(techName).filter(t=>t.toLowerCase().includes(v));let s=document.getElementById("suggest");s.style.display="block";s.innerHTML=list.map(t=>`<div onclick="pickTechByIndex(${findTech(t)})">${t}</div>`).join("")+'<div onclick="goToAddTech()">+ Nouveau nom : taper et créer</div>';}
+function pickTechByIndex(i){techInput.value=techName(techs[i]);hideSuggest();}
+function hideSuggest(){document.getElementById("suggest").style.display="none";}
+document.addEventListener("click",e=>{if(!e.target.closest(".tech-list"))hideSuggest();});
+document.getElementById("releveTime").value=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+renderChecks();renderDevices();renderReleveFields();renderTable();renderTechList();renderTechManage();renderParamManage();
+let savedShift=JSON.parse(localStorage.getItem("cq_shift")||"null");
+if(savedShift){ currentShift=savedShift; if(!shiftEndDate() || new Date()>=shiftEndDate()){ clearCurrentShiftOnly(); } else { document.getElementById("currentTech").textContent=savedShift.name+" - "+savedShift.date; try{if(savedShift.start)document.getElementById("startTime").value=savedShift.start;}catch(e){} try{if(savedShift.dur)document.getElementById("duration").value=durToTimeStr(savedShift.dur);}catch(e){} } }
+updateTopStatus(); renderBottomName(); updateChefPwState(); updateTopStatus();
+setInterval(()=>{checkShiftArchive();updateTopStatus();let st=document.getElementById("startTime").value,dur=parseDurToHours(document.getElementById("duration").value);if(!st||!dur){document.getElementById("remaining").textContent="-";return;}let [h,m]=st.split(":").map(Number);let now=new Date();let end=new Date();end.setHours(h,m,0,0);end.setMinutes(end.getMinutes()+dur*60);let diff=end-now;if(diff<=0){document.getElementById("remaining").textContent="Quart terminé";return;}let hh=Math.floor(diff/3600000),mm=Math.floor((diff%3600000)/60000),ss=Math.floor((diff%60000)/1000);document.getElementById("remaining").textContent=hh+"h "+String(mm).padStart(2,"0")+"min "+String(ss).padStart(2,"0")+"s";},1000);
+
+// ---------- ARCHIVES PDF AUTOMATIQUES DES QUARTS ----------
+const ARCHIVE_KEY="cq_shift_archives";
+let shiftArchiveTimer=null;
+function getShiftArchives(){try{return JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");}catch(e){return [];}}
+function saveShiftArchives(a){localStorage.setItem(ARCHIVE_KEY,JSON.stringify(a));try{if(window.__pushCloud)window.__pushCloud();}catch(e){}}
+function shiftArchiveId(sh){return [sh.name,sh.date,sh.start,durToTimeStr(sh.dur)].join("|");}
+function archiveRowsForShift(sh){
+  const start=shiftStartDate(sh), end=shiftEndDateFor(sh);
+  return releves.filter(r=>{
+    if(r.tech!==sh.name || !r.vals || !Object.keys(r.vals).some(k=>String(r.vals[k]).trim()!=="")) return false;
+    // Le relevé est rattaché au quart par technicien et plage horaire.
+    const d=String(r.date||"").split("/");
+    if(d.length!==3) return false;
+    const rd=new Date(+d[2],+d[1]-1,+d[0]);
+    const hm=String(r.time||"00:00").split(":");
+    rd.setHours(+hm[0]||0,+hm[1]||0,0,0);
+    return rd>=start && rd<=end;
+  });
+}
+function shiftStartDate(sh){
+  const p=String(sh.date).split("/");
+  const d=new Date(+p[2],(+p[1])-1,+p[0]);
+  const t=String(sh.start||"00:00").split(":");d.setHours(+t[0]||0,+t[1]||0,0,0);return d;
+}
+function shiftEndDateFor(sh){const d=shiftStartDate(sh);d.setMinutes(d.getMinutes()+parseDurToHours(sh.dur)*60);return d;}
+function createShiftPdfData(sh,rows){
+  const groups={};
+  rows.forEach(r=>{(groups[r.device]||(groups[r.device]=[])).push(r);});
+  const tables=Object.entries(groups).map(([device,list])=>{
+    const keys=[...new Set(list.flatMap(r=>Object.keys(r.vals||{})))];
+    return {device,columns:["Date","Heure",...keys.map(k=>(PARAMS.find(p=>p[0]===k)||[k,k])[1]),"Remarque"],
+      rows:list.map(r=>[r.date,r.time,...keys.map(k=>r.vals[k]??"—"),r.remarque||"—"])};
+  });
+  return {id:shiftArchiveId(sh),technician:sh.name,date:sh.date,start:sh.start,duration:durToTimeStr(sh.dur),createdAt:new Date().toISOString(),tables};
+}
+function makeShiftPdf(item){
+  if(!window.jspdf||!window.jspdf.jsPDF){alert("La bibliothèque PDF n'est pas disponible. Vérifie la connexion Internet puis réessaie.");return null;}
+  const {jsPDF}=window.jspdf, doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+  doc.setFontSize(16);doc.text("RELEVÉ DES PARAMÈTRES — FIN DE QUART",14,15);
+  doc.setFontSize(10);doc.text("Technicien : "+item.technician+" | Date : "+item.date+" | Début : "+item.start+" | Durée : "+item.duration,14,22);
+  let y=30;
+  item.tables.forEach(t=>{
+    if(y>175){doc.addPage();y=18;}
+    doc.setFontSize(12);doc.text("Appareil : "+t.device,14,y);y+=3;
+    doc.autoTable({startY:y,head:[t.columns],body:t.rows,styles:{fontSize:8,cellPadding:2},headStyles:{fillColor:[37,99,235]},margin:{left:14,right:14}});
+    y=doc.lastAutoTable.finalY+10;
+  });
+  return doc;
+}
+function savePdfBlobToArchive(id,blob){
+  return new Promise(resolve=>{
+    try{
+      const req=indexedDB.open("cq_pdf_archive",1);
+      req.onupgradeneeded=()=>req.result.createObjectStore("pdf",{keyPath:"id"});
+      req.onsuccess=()=>{const db=req.result;const tx=db.transaction("pdf","readwrite");tx.objectStore("pdf").put({id,blob});tx.oncomplete=()=>{db.close();resolve(true);};tx.onerror=()=>{db.close();resolve(false);};};
+      req.onerror=()=>resolve(false);
+    }catch(e){resolve(false);}
+  });
+}
+async function generateShiftArchive(sh,automatic){
+  const id=shiftArchiveId(sh), archives=getShiftArchives();
+  if(archives.some(a=>a.id===id))return;
+  const rows=archiveRowsForShift(sh);
+  if(!rows.length){if(automatic)console.info("Aucun relevé rempli pour ce quart : aucun PDF créé.");return;}
+  const item=createShiftPdfData(sh,rows);
+  archives.unshift(item);saveShiftArchives(archives);
+  const doc=makeShiftPdf(item);
+  if(doc){const blob=doc.output("blob");await savePdfBlobToArchive(id,blob);}
+  renderShiftArchives();
+  if(automatic){const status=document.getElementById("techMsg");if(status)status.textContent=" 📄 PDF du quart archivé automatiquement (appareils relevés uniquement).";}
+}
+function checkShiftArchive(){
+  if(!currentShift)return;
+  const end=shiftEndDate();
+  if(!end)return;
+  const diff=end-new Date();
+  if(diff>0 && diff<=5*60*1000)generateShiftArchive({...currentShift},true);
+}
+function renderShiftArchives(){
+  const el=document.getElementById("shiftArchives");if(!el)return;
+  const a=getShiftArchives();
+  el.innerHTML=a.length?a.map((x,i)=>`<div class="dev"><div><b>${x.technician}</b><br><small>${x.date} · début ${x.start} · ${x.tables.length} appareil(s) relevé(s)</small><br><small>${x.tables.map(t=>t.device).join(" • ")}</small></div><button class="mini green" onclick="downloadShiftPdf(${i})">📄 Ouvrir / télécharger PDF</button></div>`).join(""):"<small>Aucune archive PDF pour le moment.</small>";
+}
+function downloadShiftPdf(i){
+  const item=getShiftArchives()[i];if(!item)return;
+  const doc=makeShiftPdf(item);if(doc)doc.save("Quart_"+item.technician.replace(/[^a-z0-9_-]/gi,"_")+"_"+item.date.replace(/\//g,"-")+".pdf");
+}
+
+function graphParamOptions(){let di=parseInt(document.getElementById("graphDev").value||"0");let d=devices[di];if(!d)return;let sel=document.getElementById("graphParam");let old=sel.value;sel.innerHTML=d.params.map(k=>{let f=PARAMS.find(p=>p[0]===k);return `<option value="${k}">${f?f[1]:k}</option>`}).join("");if(d.params.includes(old))sel.value=old;}
+function renderGraph(){let devSel=document.getElementById("graphDev");if(!devSel||!devices.length)return;let di=parseInt(devSel.value||"0");if(!devices[di])di=0;devSel.value=di;graphParamOptions();let d=devices[di];let param=document.getElementById("graphParam").value||d.params[0];let col=devColorOf(d,di);let label=PARAMS.find(p=>p[0]===param);document.getElementById("graphTitle").innerHTML='<span class="dot" style="background:'+col+'"></span>'+d.name+' — '+(label?label[1]:param);let list=releves.filter(r=>r.device===d.name&&r.vals[param]!==undefined).slice().reverse();let canvas=document.getElementById("graphCanvas");let ctx=canvas.getContext("2d");let W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);if(!list.length){ctx.fillStyle="#888";ctx.font="18px Arial";ctx.fillText("Aucun relevé pour ce paramètre pour l'instant.",20,40);document.getElementById("graphStats").textContent="";document.getElementById("graphLegend").innerHTML="";document.getElementById("graphPoints").innerHTML="<small>Fais des relevés, la courbe va se dessiner toute seule.</small>";return;}let vals=list.map(r=>parseFloat(r.vals[param]));let mn=Math.min(...vals),mx=Math.max(...vals);if(mn===mx){mn-=1;mx+=1;}let padL=55,padR=15,padT=15,padB=35;let x=i=>padL+(W-padL-padR)*(list.length===1?0.5:i/(list.length-1));let y=v=>padT+(H-padT-padB)*(1-(v-mn)/(mx-mn));ctx.strokeStyle="rgba(128,128,128,0.3)";ctx.fillStyle="#888";ctx.font="12px Arial";ctx.lineWidth=1;for(let g=0;g<=4;g++){let v=mn+(mx-mn)*g/4;let yy=y(v);ctx.beginPath();ctx.moveTo(padL,yy);ctx.lineTo(W-padR,yy);ctx.stroke();ctx.fillText(String(Math.round(v*10)/10),5,yy+4);}ctx.fillText("Ancien",padL,H-8);ctx.fillText("Récent",W-60,H-8);ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();list.forEach((r,i)=>{if(i===0)ctx.moveTo(x(i),y(vals[i]));else ctx.lineTo(x(i),y(vals[i]));});ctx.stroke();list.forEach((r,i)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(x(i),y(vals[i]),5,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x(i),y(vals[i]),2,0,Math.PI*2);ctx.fill();});ctx.fillStyle=col;ctx.font="bold 16px Arial";ctx.fillText("Dernier : "+vals[vals.length-1],padL+10,padT+18);document.getElementById("graphStats").innerHTML=" &nbsp;|&nbsp; <b>"+list.length+" relevé(s)</b> &nbsp;|&nbsp; Min : <b>"+mn+"</b> &nbsp;|&nbsp; Max : <b>"+mx+"</b> &nbsp;|&nbsp; Premier : <b>"+vals[0]+"</b> &nbsp;|&nbsp; Dernier : <b>"+vals[vals.length-1]+"</b>";document.getElementById("graphLegend").innerHTML=list.map((r,i)=>`<span><span class="dot" style="background:${col}"></span>${r.date} ${r.time} (${r.tech}) : <b>${vals[i]}</b></span>`).join("");document.getElementById("graphPoints").innerHTML="<small>Évolution : "+(vals[vals.length-1]>vals[0]?"📈 En hausse de "+(Math.round((vals[vals.length-1]-vals[0])*10)/10):vals[vals.length-1]<vals[0]?"📉 En baisse de "+(Math.round((vals[0]-vals[vals.length-1])*10)/10):"➡️ Stable")+" depuis le premier relevé.</small>";}
+function exportData(){let data={params:PARAMS,devices:devices,releves:releves,techs:techs,archives:getShiftArchives(),shift:currentShift,savedAt:new Date().toISOString()};let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="releve-des-parametres-sauvegarde.json";a.click();URL.revokeObjectURL(a.href);document.getElementById("saveDataMsg").textContent=" ✅ Sauvegarde téléchargée ✓";}
+function importData(e){let f=e.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{try{let d=JSON.parse(rd.result);if(!d.devices||!d.releves)throw new Error("fichier invalide");if(!needCurrentPw("restaurer une sauvegarde"))return;PARAMS=d.params||PARAMS;devices=d.devices;releves=d.releves;techs=(d.techs||[]).map(x=>typeof x==="string"?x:x.name);saveParams();saveDevices();saveReleves();saveTechs();saveShiftArchives(d.archives||[]);document.getElementById("saveDataMsg").textContent=" ✅ Sauvegarde restaurée. La page va se recharger.";setTimeout(()=>location.reload(),800);}catch(err){document.getElementById("saveDataMsg").textContent=" ❌ Fichier invalide.";}};rd.readAsText(f);e.target.value="";}
+async function resetAllData(){if(!needCurrentPw("réinitialiser TOUTES les données"))return;if(!confirm("⚠️ VRAIMENT tout effacer ? Appareils, techniciens, relevés, paramètres. C'est définitif. Fais d'abord une sauvegarde !"))return;if(prompt("Pour confirmer, tape EFFACER")==="EFFACER"){try{if(window.__clearCloud) await window.__clearCloud();}catch(e){} localStorage.clear();location.reload();}else{document.getElementById("saveDataMsg").textContent=" Réinitialisation annulée.";}}
+
+function showCarnetSync(){if(!needCurrentPw("voir la synchronisation"))return;document.getElementById('carnetSyncPanel').classList.remove('hidden');}
+function saveCarnetSync(){const v=document.getElementById('fbConfigCarnet').value.trim();if(!v){alert('Colle d\'abord ta config Firebase');return;}try{JSON.parse(v);}catch(e){alert('JSON invalide. Colle l\'objet complet entre { }');return;}localStorage.setItem('carnetFirebaseConfig',v);document.getElementById('carnetSyncState').textContent='Synchro : config enregistrée, connexion...';if(window.__startCarnetSync)window.__startCarnetSync();else document.getElementById("carnetSyncState").textContent="Synchro : réessaie dans 2 secondes";}
+function disableCarnetSync(){localStorage.removeItem('carnetFirebaseConfig');document.getElementById("carnetSyncState").textContent="Synchro : désactivée";alert('Synchro désactivée sur cet appareil.');}
+function pushCarnetNow(){try{if(window.__pushCloud)window.__pushCloud();}catch(e){}alert('Envoi demandé. Vérifie l\'état de synchro.');}
+try{const _s=localStorage.getItem('carnetFirebaseConfig');if(_s)document.getElementById('fbConfigCarnet').value=_s;}catch(e){}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;document.getElementById('btnInstall').style.display='inline-block';});
+document.getElementById('btnInstall').addEventListener('click',async()=>{if(!deferredPrompt){alert("Sur ton téléphone : menu du navigateur > Ajouter à l'écran d'accueil / Installer l'application.");return;}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;document.getElementById('btnInstall').style.display='none';});
+</script><footer>Relevé des paramètres par Narivelo 2026</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  const CFG_KEY='carnetFirebaseConfig';
+  try{ if(new URLSearchParams(location.search).get('effacer')==='tout'){ try{localStorage.setItem('carnetForceClear','1');}catch(e){} } }catch(e){} const HARDCODED='{"apiKey":"AIzaSyD9Jv4rd3Q1sQBKlwaWw5d0vdqtjtde-kE","authDomain":"budget-f58d0.firebaseapp.com","projectId":"budget-f58d0","storageBucket":"budget-f58d0.firebasestorage.app","messagingSenderId":"108093284740","appId":"1:108093284740:web:bcbb3535cdef4c38357dd1","measurementId":"G-VMTWQYHGQP"}'; try{if(!localStorage.getItem(CFG_KEY)) localStorage.setItem(CFG_KEY, HARDCODED);}catch(e){} try{const _t=document.getElementById('fbConfigCarnet'); if(_t && !_t.value) _t.value=HARDCODED;}catch(e){}
+  function setState(t){const el=document.getElementById('carnetSyncState');if(el)el.textContent='Synchro : '+t;}
+  let db=null, unsub=null, pushTimer=null, lastPush=0;
+  function collect(){const out={};['cq_params','cq_devices','cq_releves','cq_techs','cq_theme','cq_chef_pw','cq_bottom_name','cq_shift_archives'].forEach(k=>{try{out[k]=localStorage.getItem(k);}catch(e){}});return out;}
+  window.__clearCloud=async function(){try{if(!db)return; await db.collection('carnet').doc('carnet-principal').set({data:JSON.stringify({}), cleared:1, t:1});}catch(e){}};
+  window.__pushCloud=function(){if(!db)return;clearTimeout(pushTimer);pushTimer=setTimeout(async()=>{try{await db.collection('carnet').doc('carnet-principal').set({data:JSON.stringify(collect()),t:1}); lastPush=1;setState('synchronisé · '+new Date().toLocaleTimeString('fr-FR'));}catch(e){setState('erreur envoi : '+(e.message||e));}},800);};
+  function startSync(){
+    let raw='';try{raw=localStorage.getItem(CFG_KEY)||'';}catch(e){} if(!raw) raw='{"apiKey":"AIzaSyD9Jv4rd3Q1sQBKlwaWw5d0vdqtjtde-kE","authDomain":"budget-f58d0.firebaseapp.com","projectId":"budget-f58d0","storageBucket":"budget-f58d0.firebasestorage.app","messagingSenderId":"108093284740","appId":"1:108093284740:web:bcbb3535cdef4c38357dd1","measurementId":"G-VMTWQYHGQP"}';
+    if(!raw){setState('désactivée — colle ta config Firebase');return;}
+    let cfg;try{cfg=JSON.parse(raw);}catch(e){setState('config invalide');return;}
+    if(!cfg.apiKey||!cfg.projectId){setState('config incomplète');return;}
+    try{
+      setState('connexion...');
+      if(!window.firebase){setState('Firebase ne se charge pas — vérifie ta connexion internet');return;}
+      let app; try{ app=firebase.initializeApp(cfg,'carnet-sync'); }catch(e){ app=firebase.app('carnet-sync'); }
+      const auth=firebase.auth(app); db=firebase.firestore(app);
+      auth.onAuthStateChanged(async(user)=>{
+        if(!user){try{await auth.signInAnonymously();}catch(e){setState('Auth anonyme non activée dans Firebase > Authentication');}return;}
+        setState('connecté · en attente du cloud...');
+        try{ if(localStorage.getItem('carnetForceClear')==='1'){ localStorage.removeItem('carnetForceClear'); try{ await db.collection('carnet').doc('carnet-principal').set({data:JSON.stringify({}), cleared:1, t:1}); }catch(e){} ['cq_params','cq_devices','cq_releves','cq_techs','cq_theme','cq_chef_pw','cq_bottom_name','cq_shift'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}}); const b=document.createElement('div'); b.style.cssText='position:fixed;top:0;left:0;right:0;background:#dc2626;color:#fff;padding:16px;text-align:center;font-weight:700;z-index:9999'; b.textContent='TABLETTE + CLOUD EFFACÉS — ferme et rouvre le Relevé des paramètres normalement'; document.body.prepend(b); setState('effacé — cloud + tablette'); return; } }catch(e){}
+        if(unsub)unsub();
+        unsub=db.collection('carnet').doc('carnet-principal').onSnapshot((snap)=>{
+          if(!snap.exists){setState('cloud vide — envoi de tes données locales...');window.__pushCloud();return;}
+          const d=snap.data();if(!d||!d.data)return; if(d.cleared){ try{['cq_params','cq_devices','cq_releves','cq_techs','cq_theme','cq_chef_pw','cq_bottom_name','cq_shift'].forEach(k=>localStorage.removeItem(k));}catch(e){} setState('données effacées depuis un autre appareil — recharge la page'); return; }
+          
+          try{
+            const cloud=JSON.parse(d.data||'{}')||{};
+            const local=collect();
+            if(JSON.stringify(cloud)===JSON.stringify(local)){setState('synchronisé');return;}
+            if(Object.keys(cloud).length===0)return;
+            Object.entries(cloud).forEach(([k,v])=>{if(v!==null&&v!==undefined){try{localStorage.setItem(k,v);}catch(e){}}});
+            setState('nouvelles données reçues — actualisation instantanée...');
+            try{
+              PARAMS = JSON.parse(localStorage.getItem('cq_params')||'[]');
+              devices = JSON.parse(localStorage.getItem('cq_devices')||'[]');
+              releves = JSON.parse(localStorage.getItem('cq_releves')||'[]');
+              techs = JSON.parse(localStorage.getItem('cq_techs')||'[]');
+              if(typeof renderDevices==='function') renderDevices();
+              if(typeof renderTechList==='function') renderTechList();
+              if(typeof renderTechManage==='function') renderTechManage();
+              if(typeof renderTable==='function') renderTable();
+              if(typeof renderHistory==='function') renderHistory();
+              if(typeof renderChecks==='function') renderChecks();
+              if(typeof renderParamManage==='function') renderParamManage();
+               if(typeof renderBottomName==='function') renderBottomName();\n              if(typeof renderShiftArchives==='function') renderShiftArchives();
+               if(typeof updateChefPwState==='function') updateChefPwState();
+              setState('synchronisé · mis à jour à l\'instant');
+            }catch(e){ setState('synchronisé — recharge si besoin'); }
+          }catch(e){}
+        },(e)=>setState('erreur lecture : '+(e.message||e)));
+      });
+    }catch(e){setState('erreur : '+(e.message||e));}
+  }
+  window.__startCarnetSync=startSync;
+  startSync();
+})();
+</script>
+</body></html>
