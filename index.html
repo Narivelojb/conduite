@@ -31,7 +31,7 @@ canvas.graph{width:100%;height:280px;background:var(--card);border:1px solid var
 footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28px}</style></head><body class="dark">
 <header><h1>📒 Journal Machine</h1><div><button class="ghost" id="btnInstall" style="display:none">📲 Installer l'appli</button><button class="ghost" onclick="toggleTheme()">🌙 Sombre / ☀️ Clair</button></div></header>
 <div class="wrap">
-<div class="status" id="topStatus">👨‍🔧 <b>Technicien actuel :</b> <span id="currentTech">Aucun</span> &nbsp;|&nbsp; <b>Fin :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Restant :</b> <span id="remaining">-</span></div>
+<div class="status" id="topStatus">👨‍🔧 <b>Technicien actuel :</b> <span id="currentTech">Aucun</span> &nbsp;|&nbsp; <b>Fin :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Restant :</b> <span id="remaining">-</span> <button class="mini danger" onclick="endShift()" style="margin-left:10px">🛑 Fin de quart</button></div>
 <p><small>👆 Tout est masqué. Clique sur un bouton pour ouvrir, reclique pour refermer.</small></p>
 
 <!-- 1 TECHNICIEN -->
@@ -154,10 +154,9 @@ function renderReleveFields(){let name=document.getElementById("selectedName");i
 let d=devices[selected];name.textContent=d.name;document.getElementById("releveFields").innerHTML=d.params.map(k=>{let f=PARAMS.find(p=>p[0]===k);let lab=f?f[1]:k;return `<div><label>${lab}</label><input data-k="${k}" type="number" step="0.1" placeholder="-"></div>`}).join("");}
 
 function shiftEndDate(){
-  // Fin du quart ENREGISTRÉ (pas des champs du formulaire, qui sont vides après rechargement)
   if(!currentShift || !currentShift.date || !currentShift.start) return null;
   var dur=parseFloat(currentShift.dur);
-  if(!(dur>0)) return null; // pas de durée -> pas de fin calculable -> on n'affiche pas
+  if(!(dur>0)) return null;
   try{
     var parts=String(currentShift.date).split('/');
     var end=new Date(parseInt(parts[2],10), parseInt(parts[1],10)-1, parseInt(parts[0],10));
@@ -166,23 +165,33 @@ function shiftEndDate(){
     return end;
   }catch(e){ return null; }
 }
+function clearCurrentShiftOnly(){
+  currentShift=null;
+  try{localStorage.removeItem('cq_shift');}catch(e){}
+  try{document.getElementById('currentTech').textContent='';}catch(e){}
+  try{document.getElementById('endTime').textContent='-';}catch(e){}
+  try{document.getElementById('remaining').textContent='-';}catch(e){}
+}
+function endShift(){
+  // Fin de quart manuelle : le technicien n'arrive pas à faire son quart, il arrête le compteur.
+  // Pas de mot de passe demandé : sinon un technicien bloqué / supprimé ne pourrait jamais arrêter.
+  if(!currentShift||!currentShift.name) return;
+  if(!confirm('Arrêter le quart de '+currentShift.name+' ? Le compteur s\u2019arrête, son nom ne s\u2019affichera plus en haut. Les relevés restent.')) return;
+  clearCurrentShiftOnly(); updateTopStatus();
+}
 function updateTopStatus(){
   var bar=document.getElementById('topStatus'); if(!bar) return;
   var show=false;
   if(currentShift && currentShift.name && String(currentShift.name).trim()){
     var end=shiftEndDate();
-    // Nom affiché SEULEMENT si durée remplie ET temps restant > 0
-    if(end && new Date() < end) show=true;
-    // Sinon (durée vide, ou fin dépassée, ou quart d'un jour précédent) : quart déjà fait -> on l'efface, il ne revient plus
+    if(end && new Date() < end) show=true; // durée remplie ET temps restant > 0
     if(!show){
       var today=new Date().toLocaleDateString('fr-FR');
       var dur0=parseFloat(currentShift.dur);
-      // Durée vide aujourd'hui : on cache le nom mais on garde le quart pour les relevés
       if(!(dur0>0) && currentShift.date===today){
-        // garder currentShift, juste cacher
+        // Durée vide aujourd'hui : on cache juste le nom, on garde le quart pour les relevés
       } else {
-        currentShift=null;
-        try{localStorage.removeItem('cq_shift');}catch(e){}
+        clearCurrentShiftOnly();
       }
     }
   }
@@ -200,7 +209,6 @@ function updateTopStatus(){
   }
 }
 function calcEnd(){
-  // D'abord le quart enregistré (c'est lui qui compte), sinon les champs du formulaire
   var st, dur;
   if(currentShift && currentShift.start && parseFloat(currentShift.dur)>0){ st=currentShift.start; dur=parseFloat(currentShift.dur); }
   else { st=document.getElementById("startTime").value; dur=parseFloat(document.getElementById("duration").value); }
@@ -235,7 +243,12 @@ function toggleBoxForce(id){let box=document.getElementById(id);if(box.classList
 function delReleve(i){let r=releves[i];if(!askPwFor(r.tech,"supprimer ce relevé"))return;if(!confirm("Supprimer ce relevé ?"))return;releves.splice(i,1);saveReleves();renderTable();renderTechList();renderTechManage();renderHistory();}
 function renderHistory(){let idx=document.getElementById("histSelect").value;if(idx===""||!devices[idx]){document.getElementById("history").innerHTML="";return;}
 let name=devices[idx].name;let list=releves.filter(r=>r.device===name);document.getElementById("history").innerHTML=list.length?list.map(r=>{let di=devices.findIndex(d=>d.name===r.device);let col=di>=0?devColorOf(devices[di],di):"#2563eb";return `<div style="border:1px solid var(--border);padding:8px;border-radius:8px;margin:6px 0"><span class="dot" style="background:${col}"></span><b>${r.date} ${r.time} - ${r.tech}</b><br>${formatVals(r.vals)}${r.remarque?"<br>Remarque: "+r.remarque:""}</div>`}).join(""):"<small>Aucun relevé pour "+name+"</small>";}
-function clearShift(){if(!needCurrentPw("effacer le quart en cours"))return;if(!confirm("Effacer le quart en cours ? Les relevés restent dans l'historique par appareil."))return;currentShift=null;try{localStorage.removeItem("cq_shift");}catch(e){}document.getElementById("tableWrap").innerHTML="<small>Quart effacé.</small>";document.getElementById("currentTech").textContent="";document.getElementById("endTime").textContent="-";document.getElementById("remaining").textContent="-";updateTopStatus();}
+function clearShift(){
+  var techGone = !currentShift || !currentShift.name || findTech(String(currentShift.name).trim())<0;
+  if(!techGone && !needCurrentPw("effacer le quart en cours")) return;
+  if(!confirm("Effacer le quart en cours ? Les relevés restent dans l'historique par appareil."))return;
+  clearCurrentShiftOnly(); document.getElementById("tableWrap").innerHTML="<small>Quart effacé.</small>"; updateTopStatus();
+}
 let techInput=document.getElementById("techName");techInput.addEventListener("focus",showSuggest);techInput.addEventListener("input",showSuggest);
 function showSuggest(){let v=techInput.value.toLowerCase();let list=techs.map(techName).filter(t=>t.toLowerCase().includes(v));let s=document.getElementById("suggest");if(!list.length){s.style.display="none";return;}s.style.display="block";s.innerHTML=list.map(t=>`<div onclick="pickTechByIndex(${findTech(t)})">${t}</div>`).join("")+'<div onclick="hideSuggest()">+ Nouveau nom : taper et créer</div>';}
 function pickTechByIndex(i){techInput.value=techName(techs[i]);hideSuggest();}
