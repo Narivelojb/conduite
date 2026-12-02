@@ -139,7 +139,8 @@ function techName(x){return typeof x==="string"?x:x.name;}
 function techPw(x){return "";}
 function findTech(n){return techs.findIndex(x=>techName(x)===n);}
 function chefPwGet(){try{return localStorage.getItem("cq_chef_pw")||"";}catch(e){return "";}}
-function chefPwSet(v){try{localStorage.setItem("cq_chef_pw",v);}catch(e){} try{if(window.__pushCloud)window.__pushCloud();}catch(e){} updateChefPwState();}
+function updateChefPwState(){ try{ var el=document.getElementById("chefPwState"); if(el) el.textContent = chefPwGet() ? "Pass chef : défini ✅" : "Pass chef : non défini"; }catch(e){} }
+function chefPwSet(v){try{localStorage.setItem("cq_chef_pw",v);}catch(e){} try{if(window.__pushCloud)window.__pushCloud();}catch(e){} try{updateChefPwState();}catch(e){} }
 function bottomNameGet(){try{return localStorage.getItem("cq_bottom_name")||"";}catch(e){return "";}}
 function bottomNameSet(v){try{localStorage.setItem("cq_bottom_name",v);}catch(e){} try{if(window.__pushCloud)window.__pushCloud();}catch(e){} renderBottomName();}
 function renderBottomName(){
@@ -155,7 +156,7 @@ async function saveBottomName(){
   var v=inp ? inp.value.trim() : "";
   if(!(await askChefPw("changer le nom sous le titre"))) return;
   bottomNameSet(v);
-  if(msg) msg.textContent = v ? " ✅ Nom sous le titre : "+v+" — le pass sera redemandé pour le prochain changement." : " ✅ Nom sous le titre effacé.";
+  if(msg) msg.textContent = v ? " ✅ Nom sous le titre enregistré : "+v+" — le pass sera redemandé pour le prochain changement." : " ✅ Nom sous le titre effacé.";
 }
 function parseDurToHours(v){ if(v==null) return NaN; var s=String(v).trim(); if(!s) return NaN; if(s.indexOf(":")>=0){ var parts=s.split(":"); var hh=parseInt(parts[0],10)||0, mm=parseInt(parts[1],10)||0; return hh + mm/60; } return parseFloat(s); }
 function durToTimeStr(v){ if(v==null) return ""; var s=String(v).trim(); if(!s) return ""; if(s.indexOf(":")>=0){ var pp=s.split(":"); return String(parseInt(pp[0],10)).padStart(2,"0")+":"+String(parseInt(pp[1],10)||0).padStart(2,"0"); } var h=parseDurToHours(s); if(!(h>0)) return ""; var hh2=Math.floor(h), mm2=Math.round((h-hh2)*60); if(mm2===60){hh2++;mm2=0;} return String(hh2).padStart(2,"0")+":"+String(mm2).padStart(2,"0"); }
@@ -269,7 +270,7 @@ async function saveTechEdit(){
     if(isAdd){
       if(findTech(n)>=0){ msgEl.textContent=" ⚠️ Ce technicien existe déjà."; return; }
       techs.push(n); saveTechs();
-      msgEl.textContent=" ✅ Technicien ajouté : "+n+" — 🔒 boutons masqués, le pass sera redemandé pour la prochaine action.";
+      msgEl.textContent=" ✅ Technicien ajouté : "+n+" — il reste enregistré même après fermeture. 🔒 boutons masqués, le pass sera redemandé pour la prochaine action.";
     } else {
       let old=techName(techs[editingTech]);
       if(old!==n){
@@ -411,7 +412,7 @@ document.getElementById("releveTime").value=new Date().toLocaleTimeString([], {h
 renderChecks();renderDevices();renderReleveFields();renderTable();renderTechList();renderTechManage();renderParamManage();
 let savedShift=JSON.parse(localStorage.getItem("cq_shift")||"null");
 if(savedShift){ currentShift=savedShift; if(!shiftEndDate() || new Date()>=shiftEndDate()){ clearCurrentShiftOnly(); } else { document.getElementById("currentTech").textContent=savedShift.name+" - "+savedShift.date; try{if(savedShift.start)document.getElementById("startTime").value=savedShift.start;}catch(e){} try{if(savedShift.dur)document.getElementById("duration").value=durToTimeStr(savedShift.dur);}catch(e){} } }
-updateTopStatus(); renderBottomName(); updateTopStatus();
+updateTopStatus(); renderBottomName(); updateChefPwState(); updateTopStatus();
 setInterval(()=>{updateTopStatus();let st=document.getElementById("startTime").value,dur=parseDurToHours(document.getElementById("duration").value);if(!st||!dur){document.getElementById("remaining").textContent="-";return;}let [h,m]=st.split(":").map(Number);let now=new Date();let end=new Date();end.setHours(h,m,0,0);end.setMinutes(end.getMinutes()+dur*60);let diff=end-now;if(diff<=0){document.getElementById("remaining").textContent="Quart terminé";return;}let hh=Math.floor(diff/3600000),mm=Math.floor((diff%3600000)/60000),ss=Math.floor((diff%60000)/1000);document.getElementById("remaining").textContent=hh+"h "+String(mm).padStart(2,"0")+"min "+String(ss).padStart(2,"0")+"s";},1000);
 function graphParamOptions(){let di=parseInt(document.getElementById("graphDev").value||"0");let d=devices[di];if(!d)return;let sel=document.getElementById("graphParam");let old=sel.value;sel.innerHTML=d.params.map(k=>{let f=PARAMS.find(p=>p[0]===k);return `<option value="${k}">${f?f[1]:k}</option>`}).join("");if(d.params.includes(old))sel.value=old;}
 function renderGraph(){let devSel=document.getElementById("graphDev");if(!devSel||!devices.length)return;let di=parseInt(devSel.value||"0");if(!devices[di])di=0;devSel.value=di;graphParamOptions();let d=devices[di];let param=document.getElementById("graphParam").value||d.params[0];let col=devColorOf(d,di);let label=PARAMS.find(p=>p[0]===param);document.getElementById("graphTitle").innerHTML='<span class="dot" style="background:'+col+'"></span>'+d.name+' — '+(label?label[1]:param);let list=releves.filter(r=>r.device===d.name&&r.vals[param]!==undefined).slice().reverse();let canvas=document.getElementById("graphCanvas");let ctx=canvas.getContext("2d");let W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);if(!list.length){ctx.fillStyle="#888";ctx.font="18px Arial";ctx.fillText("Aucun relevé pour ce paramètre pour l'instant.",20,40);document.getElementById("graphStats").textContent="";document.getElementById("graphLegend").innerHTML="";document.getElementById("graphPoints").innerHTML="<small>Fais des relevés, la courbe va se dessiner toute seule.</small>";return;}let vals=list.map(r=>parseFloat(r.vals[param]));let mn=Math.min(...vals),mx=Math.max(...vals);if(mn===mx){mn-=1;mx+=1;}let padL=55,padR=15,padT=15,padB=35;let x=i=>padL+(W-padL-padR)*(list.length===1?0.5:i/(list.length-1));let y=v=>padT+(H-padT-padB)*(1-(v-mn)/(mx-mn));ctx.strokeStyle="rgba(128,128,128,0.3)";ctx.fillStyle="#888";ctx.font="12px Arial";ctx.lineWidth=1;for(let g=0;g<=4;g++){let v=mn+(mx-mn)*g/4;let yy=y(v);ctx.beginPath();ctx.moveTo(padL,yy);ctx.lineTo(W-padR,yy);ctx.stroke();ctx.fillText(String(Math.round(v*10)/10),5,yy+4);}ctx.fillText("Ancien",padL,H-8);ctx.fillText("Récent",W-60,H-8);ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();list.forEach((r,i)=>{if(i===0)ctx.moveTo(x(i),y(vals[i]));else ctx.lineTo(x(i),y(vals[i]));});ctx.stroke();list.forEach((r,i)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(x(i),y(vals[i]),5,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x(i),y(vals[i]),2,0,Math.PI*2);ctx.fill();});ctx.fillStyle=col;ctx.font="bold 16px Arial";ctx.fillText("Dernier : "+vals[vals.length-1],padL+10,padT+18);document.getElementById("graphStats").innerHTML=" &nbsp;|&nbsp; <b>"+list.length+" relevé(s)</b> &nbsp;|&nbsp; Min : <b>"+mn+"</b> &nbsp;|&nbsp; Max : <b>"+mx+"</b> &nbsp;|&nbsp; Premier : <b>"+vals[0]+"</b> &nbsp;|&nbsp; Dernier : <b>"+vals[vals.length-1]+"</b>";document.getElementById("graphLegend").innerHTML=list.map((r,i)=>`<span><span class="dot" style="background:${col}"></span>${r.date} ${r.time} (${r.tech}) : <b>${vals[i]}</b></span>`).join("");document.getElementById("graphPoints").innerHTML="<small>Évolution : "+(vals[vals.length-1]>vals[0]?"📈 En hausse de "+(Math.round((vals[vals.length-1]-vals[0])*10)/10):vals[vals.length-1]<vals[0]?"📉 En baisse de "+(Math.round((vals[0]-vals[vals.length-1])*10)/10):"➡️ Stable")+" depuis le premier relevé.</small>";}
@@ -480,6 +481,8 @@ document.getElementById('btnInstall').addEventListener('click',async()=>{if(!def
               if(typeof renderHistory==='function') renderHistory();
               if(typeof renderChecks==='function') renderChecks();
               if(typeof renderParamManage==='function') renderParamManage();
+               if(typeof renderBottomName==='function') renderBottomName();
+               if(typeof updateChefPwState==='function') updateChefPwState();
               setState('synchronisé · mis à jour à l\'instant');
             }catch(e){ setState('synchronisé — recharge si besoin'); }
           }catch(e){}
