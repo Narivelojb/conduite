@@ -51,12 +51,13 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 
 <!-- 2 APPAREILS + PARAMETRES -->
 <div class="card"><button class="toggle-btn" onclick="toggleBox('box-dev')">⚙️ 2. Mes appareils + Paramètres <span id="arrow-box-dev">▼</span></button><div id="box-dev" class="box hidden">
+<button class="ghost mini" onclick="toggleBox('box-manage-dev')">⚙️ Gérer les appareils — ajouter / modifier / supprimer <span id="arrow-box-manage-dev">▼</span></button><div id="box-manage-dev" class="box hidden">
 <h3>⚙️ Appareil</h3>
 <label>Nom de l'appareil</label><input id="devName" placeholder="Ex : Moteur 1">
 <label>Couleur de la barre pour cet appareil — c'est toi qui choisis</label><input id="devColor" type="color" value="#2563eb">
 <div><button type="button" class="swatch" style="background:#dc2626" onclick="setDevColor('#dc2626')"></button><button type="button" class="swatch" style="background:#f97316" onclick="setDevColor('#f97316')"></button><button type="button" class="swatch" style="background:#eab308" onclick="setDevColor('#eab308')"></button><button type="button" class="swatch" style="background:#059669" onclick="setDevColor('#059669')"></button><button type="button" class="swatch" style="background:#2563eb" onclick="setDevColor('#2563eb')"></button><button type="button" class="swatch" style="background:#7c3aed" onclick="setDevColor('#7c3aed')"></button><button type="button" class="swatch" style="background:#ec4899" onclick="setDevColor('#ec4899')"></button><button type="button" class="swatch" style="background:#06b6d4" onclick="setDevColor('#06b6d4')"></button></div>
 <label>Paramètres à relever pour cet appareil (coche à côté)</label><div class="checks" id="devChecks"></div>
-<button class="green" onclick="addDevice()">+ Ajouter appareil</button><span id="devMsg"></span><div id="devList"></div>
+<button class="green" onclick="addDevice()">+ Ajouter appareil</button><span id="devMsg"></span><div id="devList"></div></div>
 <hr>
 <button class="ghost mini" onclick="toggleBox('box-manage-param')">📏 Gérer les paramètres à relever — ajouter / modifier / supprimer <span id="arrow-box-manage-param">▼</span></button><div id="box-manage-param" class="box hidden"><h3>📏 Paramètres à relever — ajouter / modifier / supprimer</h3>
 <p><small>Ce sont les mesures que tu peux cocher pour un appareil. Tu peux en créer de nouveaux, changer leur nom, ou en supprimer.</small></p>
@@ -203,7 +204,6 @@ function releveInShift(r,s){
   if(endMin<=1440){ return r.date===s.date && rMin>=startMin && rMin<=endMin; }
   return (r.date===s.date && rMin>=startMin) || (r.date===addDaysFr(s.date,1) && rMin<=endMin-1440);
 }
-/* Une ligne n'a une ecriture que si au moins une valeur ou la remarque est remplie. */
 function rowHasWriting(row){
   if(!row) return false;
   var vals=row.vals||{};
@@ -297,7 +297,6 @@ function viewEndReport(id){
   try{ v.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){}
 }
 function closeEndReport(){ window.__currentReport=null; var v=document.getElementById("reportPrintView"); if(v) v.style.display="none"; }
-/* Nom du fichier PDF : NomDuTechnicien_AAAA-MM-JJ_HHhMM — date du quart + heure de l'enregistrement. */
 function endReportFileName(r){
   var tech=String(r.tech||"Technicien").replace(/[^A-Za-z0-9À-ÿ_-]+/g,"_").replace(/^_+|_+$/g,"") || "Technicien";
   var parts=String(r.date||"").split("/");
@@ -478,7 +477,9 @@ function renderChecks(){document.getElementById("devChecks").innerHTML=PARAMS.ma
 function renderDevices(){let el=document.getElementById("devList");el.innerHTML=devices.map((d,i)=>`<div class="dev ${selected===i?"sel":""}" style="border-left:8px solid ${devColorOf(d,i)}" onclick="selectDev(${i})"><div><span class="dot" style="background:${devColorOf(d,i)}"></span><b>${d.name}</b><br><small>${d.params.map(k=>{let f=PARAMS.find(p=>p[0]===k);return f?f[1]:k;}).join(" • ")}</small></div><div><button onclick="event.stopPropagation();editDev(${i})">Modifier</button><button class="danger" onclick="event.stopPropagation();delDev(${i})">Supprimer</button></div></div>`).join("")||"<small>Aucun appareil. Ajoute-en un.</small>";
 let s=document.getElementById("histSelect");s.innerHTML=devices.map((d,i)=>`<option value="${i}">${d.name}</option>`).join("");let g=document.getElementById("graphDev");if(g){let old=g.value;g.innerHTML=devices.map((d,i)=>`<option value="${i}">${d.name}</option>`).join("");if(old!=="")g.value=old;}renderHistory();renderGraph();}
 function selectDev(i){selected=i;renderDevices();renderReleveFields();}
-function editDev(i){if(!needCurrentPw("modifier un appareil"))return;editing=i;document.getElementById("devName").value=devices[i].name;document.getElementById("devColor").value=devColorOf(devices[i],i);document.querySelectorAll("#devChecks input").forEach(c=>c.checked=devices[i].params.includes(c.value));}
+function editDev(i){
+  try{ var _mdb=document.getElementById("box-manage-dev"); if(_mdb && _mdb.classList.contains("hidden")) toggleBox("box-manage-dev"); }catch(e){}
+if(!needCurrentPw("modifier un appareil"))return;editing=i;document.getElementById("devName").value=devices[i].name;document.getElementById("devColor").value=devColorOf(devices[i],i);document.querySelectorAll("#devChecks input").forEach(c=>c.checked=devices[i].params.includes(c.value));}
 function delDev(i){if(!needCurrentPw("supprimer un appareil"))return;if(!confirm("Supprimer "+devices[i].name+" ?"))return;devices.splice(i,1);if(selected===i)selected=null;saveDevices();renderDevices();renderReleveFields();}
 function addDevice(){if(!needCurrentPw("ajouter / modifier un appareil"))return;let n=document.getElementById("devName").value.trim();if(!n){document.getElementById("devMsg").textContent=" Mets le nom de l'appareil";return;}
 let ps=[...document.querySelectorAll("#devChecks input:checked")].map(c=>c.value);let col=document.getElementById("devColor").value||"#2563eb";if(editing!==null){devices[editing]={name:n,params:ps,color:col};editing=null;}else devices.push({name:n,params:ps,color:col});
@@ -578,4 +579,4 @@ if(savedShift){ currentShift=savedShift; if(!shiftEndDate() || new Date()>=shift
 updateTopStatus(); renderBottomName(); updateChefPwState(); renderEndReports(); updateTopStatus();
 setInterval(()=>{updateTopStatus();maybeGenerateEndReport();let st=document.getElementById("startTime").value,dur=parseDurToHours(document.getElementById("duration").value);if(!st||!dur){document.getElementById("remaining").textContent="-";return;}let [h,m]=st.split(":").map(Number);let now=new Date();let end=new Date();end.setHours(h,m,0,0);end.setMinutes(end.getMinutes()+dur*60);let diff=end-now;if(diff<=0){document.getElementById("remaining").textContent="Quart terminé";return;}let hh=Math.floor(diff/3600000),mm=Math.floor((diff%3600000)/60000),ss=Math.floor((diff%60000)/1000);document.getElementById("remaining").textContent=hh+"h "+String(mm).padStart(2,"0")+"min "+String(ss).padStart(2,"0")+"s";},1000);
 function graphParamOptions(){let di=parseInt(document.getElementById("graphDev").value||"0");let d=devices[di];if(!d)return;let sel=document.getElementById("graphParam");let old=sel.value;sel.innerHTML=d.params.map(k=>{let f=PARAMS.find(p=>p[0]===k);return `<option value="${k}">${f?f[1]:k}</option>`}).join("");if(d.params.includes(old))sel.value=old;}
-function renderGraph(){let devSel=document.getElementById("graphDev");if(!devSel||!devices.length)return;let di=parseInt(devSel.value||"0");if(!devices[di])di=0;devSel.value=di;graphParamOptions();let d=devices[di];let param=document.getElementById("graphParam").value||d.params[0];let col=devColorOf(d,di);let label=PARAMS.find(p=>p[0]===param);document.getElementById("graphTitle").innerHTML='<span class="dot" style="background:'+col+'"></span>'+d.name+' — '+(label?label[1]:param);let list=releves.filter(r=>r.device===d.name&&r.vals[param]!==undefined).slice().reverse();let canvas=document.getElementById("graphCanvas");let ctx=canvas.getContext("2d");let W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);if(!list.length){ctx.fillStyle="#888";ctx.font="18px Arial";ctx.fillText("Aucun relevé pour ce paramètre pour l'instant.",20,40);document.getElementById("graphStats").textContent="";document.getElementById("graphLegend").innerHTML="";document.getElementById("graphPoints").innerHTML="<small>Fais des relevés, la courbe
+function renderGraph(){let devSel=document.getElementById("graphDev");if(!devSel||!devices.length)return;let di=parseInt(devSel.value||"0");if(!devices[di])di=0;devSel.value=di;graphParamOptions();let d=devices[di];let param=document.getElementById("graphParam").value||d.params[0];let col=devColorOf(d,di);let label=PARAMS.find(p=>p[0]===param);document.getElementById("graphTitle").innerHTML='<span class="dot" style="background:'+col+'"></span>'+d.name+' — '+(label?label[1]:param);let list=releves.filter(r=>r.device===d.name&&r.vals[param]!==undefined).slice().reverse();let canvas=document.getElementById("graphCanvas");let ctx=canvas.getContext("2d");let W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);if(!list.length){ctx.fillStyle="#888";ctx.font="18px Arial";ctx.fillText("Aucun relevé pour ce paramètre pour l'instant.",20,40);document.getEl
