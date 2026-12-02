@@ -119,13 +119,13 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 </div></div>
 
 <div class="card"><button class="toggle-btn" onclick="toggleBox('box-reports')">📄 8. Rapports de fin de quart (PDF) <span id="arrow-box-reports">▼</span></button><div id="box-reports" class="box hidden">
-<p><small>Pour chaque quart, l'appli prend <b>le nom du technicien en service en haut</b>, regarde <b>ses relevés à lui, pendant ses heures à lui</b> (rubrique Relevé), et en fait un rapport PDF enregistré ici. <b>Pas de graphe.</b> Dans le PDF : <b>seulement les feuilles qui ont des écritures</b> — les feuilles vierges sont laissées de côté. Le rapport se crée 5 minutes avant la fin du quart, ou dès que l'appli voit que le quart est terminé.</small></p>
+<p><small>Pour chaque quart, l'appli prend <b>le nom du technicien en service en haut</b>, regarde <b>ses relevés à lui, pendant ses heures à lui</b> (rubrique Relevé), et en fait un rapport PDF enregistré ici. <b>Pas de graphe.</b> Dans le PDF : <b>seulement les feuilles qui ont des écritures</b> — les feuilles vierges sont laissées de côté. Le fichier PDF s'appelle : <b>NomDuTechnicien_AAAA-MM-JJ_HHhMM</b> (ex : Rakoto_2026-12-02_14h32). Le rapport se crée 5 minutes avant la fin du quart, ou dès que l'appli voit que le quart est terminé.</small></p>
 <button class="orange" onclick="manualEndReport()">📄 Générer le rapport du quart en cours</button> <span id="reportMsg"></span>
 <div id="endReportsList" style="margin-top:10px"></div>
 </div></div>
 
 <div id="reportPrintView" style="display:none;border:2px solid #1d4ed8;border-radius:10px;padding:14px;margin:10px 0;background:#fff">
-<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="green" onclick="window.print()">🖨️ Enregistrer en PDF</button><button class="ghost" onclick="closeEndReport()">Fermer</button></div>
+<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="green" onclick="printEndReport()">🖨️ Enregistrer en PDF</button><button class="ghost" onclick="closeEndReport()">Fermer</button></div>
 <div id="reportPrintContent"></div>
 </div>
 
@@ -291,11 +291,32 @@ function reportToHTML(r){
 }
 function viewEndReport(id){
   var r=endReports.find(function(x){ return x.id===id; }); if(!r) return;
+  window.__currentReport=r;
   document.getElementById("reportPrintContent").innerHTML=reportToHTML(r);
   var v=document.getElementById("reportPrintView"); v.style.display="block";
   try{ v.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){}
 }
-function closeEndReport(){ var v=document.getElementById("reportPrintView"); if(v) v.style.display="none"; }
+function closeEndReport(){ window.__currentReport=null; var v=document.getElementById("reportPrintView"); if(v) v.style.display="none"; }
+/* Nom du fichier PDF : NomDuTechnicien_AAAA-MM-JJ_HHhMM — date du quart + heure de l'enregistrement. */
+function endReportFileName(r){
+  var tech=String(r.tech||"Technicien").replace(/[^A-Za-z0-9À-ÿ_-]+/g,"_").replace(/^_+|_+$/g,"") || "Technicien";
+  var parts=String(r.date||"").split("/");
+  var iso = parts.length===3 ? parts[2]+"-"+parts[1]+"-"+parts[0] : String(r.date||"").replace(/\//g,"-");
+  var now=new Date();
+  var hh=String(now.getHours()).padStart(2,"0"), mm=String(now.getMinutes()).padStart(2,"0");
+  return tech+"_"+iso+"_"+hh+"h"+mm;
+}
+function printEndReport(){
+  var r=window.__currentReport;
+  var oldTitle=document.title;
+  var name = r ? endReportFileName(r) : "Releve_des_parametres";
+  document.title=name;
+  var restored=false;
+  var restore=function(){ if(restored) return; restored=true; document.title=oldTitle; try{ window.removeEventListener("afterprint", restore); }catch(e){} };
+  try{ window.addEventListener("afterprint", restore); }catch(e){}
+  setTimeout(function(){ try{ window.print(); }catch(e){} }, 50);
+  setTimeout(restore, 15000);
+}
 function regenEndReport(id){
   var r=endReports.find(function(x){ return x.id===id; }); if(!r) return;
   var s={name:r.tech, date:r.date, start:r.start, dur:r.end && r.start ? (function(){ var m=minutesOf(r.end)-minutesOf(r.start); if(m<=0) m+=1440; return (Math.floor(m/60)+":"+String(m%60).padStart(2,"0")); })() : "08:00"};
@@ -557,4 +578,4 @@ if(savedShift){ currentShift=savedShift; if(!shiftEndDate() || new Date()>=shift
 updateTopStatus(); renderBottomName(); updateChefPwState(); renderEndReports(); updateTopStatus();
 setInterval(()=>{updateTopStatus();maybeGenerateEndReport();let st=document.getElementById("startTime").value,dur=parseDurToHours(document.getElementById("duration").value);if(!st||!dur){document.getElementById("remaining").textContent="-";return;}let [h,m]=st.split(":").map(Number);let now=new Date();let end=new Date();end.setHours(h,m,0,0);end.setMinutes(end.getMinutes()+dur*60);let diff=end-now;if(diff<=0){document.getElementById("remaining").textContent="Quart terminé";return;}let hh=Math.floor(diff/3600000),mm=Math.floor((diff%3600000)/60000),ss=Math.floor((diff%60000)/1000);document.getElementById("remaining").textContent=hh+"h "+String(mm).padStart(2,"0")+"min "+String(ss).padStart(2,"0")+"s";},1000);
 function graphParamOptions(){let di=parseInt(document.getElementById("graphDev").value||"0");let d=devices[di];if(!d)return;let sel=document.getElementById("graphParam");let old=sel.value;sel.innerHTML=d.params.map(k=>{let f=PARAMS.find(p=>p[0]===k);return `<option value="${k}">${f?f[1]:k}</option>`}).join("");if(d.params.includes(old))sel.value=old;}
-function renderGraph(){let devSel=document.getElementById("graphDev");if(!devSel||!devices.length)return;let di=parseInt(devSel.value||"0");if(!devices[di])di=0;devSel.value=di;graphParamOptions();let d=devices[di];let param=document.getElementById("graphParam").value||d.params[0];let col=devColorOf(d,di);let label=PARAMS.find(p=>p[0]===param);document.getElementById("graphTitle").innerHTML='<span class="dot" style="background:'+col+'"></span>'+d.name+' — '+(label?label[1]:param);let list=releves.filter(r=>r.device===d.name&&r.vals[param]!==undefined).slice().reverse();let canvas=document.getElementById("graphCanvas");let ctx=canvas.getContext("2d");let W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);if(!list.length){ctx.fillStyle="#888";ctx.font="18px Arial";ctx.fillText("Aucun relevé pour ce paramètre pour l'instant.",20,40);document.getElementById("graphStats").textContent="";document.getElementById("graphLegend").innerHTML="";document.getElementById("graphPoints").innerHTML="<small>Fais des relevés, la courbe va se dessiner toute seule.</small>";return;}let vals=list.map(r=>parseFloat(r.vals[param]));let mn=Math.min(...vals),mx=Math.max(...vals);if(mn===mx){mn-=1;mx+=1;}let padL=55,padR=15,padT=15,padB=35;let x=i=>padL+(W-padL-padR)*(list.length===1?0.5:i/(list.length-1));let y=v=>padT+(H-padT-padB)*(1-(v-mn)/(mx-mn));ctx.strokeStyle="rgba(128,128,128,0.3)";ctx.fillStyle="#888";ctx.font="12px Arial";ctx.lineWidth=1;for(let g=0;g<=4;g++){let v=mn+(mx-mn)*g/4;let yy=y(v);ctx.beginPath();ctx.moveTo(padL,yy);ctx.lineTo(W-padR,yy);ctx.stroke();ctx.fillText(String(Math.round(v*10)/10),5,yy+4);}ctx.fillText("Ancien",padL,H-8);ctx.fillText("Récent",W-60,H-8);ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();list.forEach((r,i)=>{if(i===0)ctx.moveTo(x(i),y(vals[i]));else ctx.lineTo(x(i),y(vals[i]));});ctx.stroke();list.forEach((r,i)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(x(i),y(vals[i]),5,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x(i),y(vals[i]),2,0,Math.PI*2);ctx.fill();});ctx.fillStyle=col;ctx.font="bold 16px Arial";ctx.fillText("Dernier : "+vals[vals.length-1],padL+10,padT+18);document.getElementById("graphStats").innerHTML=" &nbsp;|&nbsp; <b>"+list.length+" relevé(s)</b> &nbsp;|&nbsp; Min : <b>
+function renderGraph(){let devSel=document.getElementById("graphDev");if(!devSel||!devices.length)return;let di=parseInt(devSel.value||"0");if(!devices[di])di=0;devSel.value=di;graphParamOptions();let d=devices[di];let param=document.getElementById("graphParam").value||d.params[0];let col=devColorOf(d,di);let label=PARAMS.find(p=>p[0]===param);document.getElementById("graphTitle").innerHTML='<span class="dot" style="background:'+col+'"></span>'+d.name+' — '+(label?label[1]:param);let list=releves.filter(r=>r.device===d.name&&r.vals[param]!==undefined).slice().reverse();let canvas=document.getElementById("graphCanvas");let ctx=canvas.getContext("2d");let W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);if(!list.length){ctx.fillStyle="#888";ctx.font="18px Arial";ctx.fillText("Aucun relevé pour ce paramètre pour l'instant.",20,40);document.getElementById("graphStats").textContent="";document.getElementById("graphLegend").innerHTML="";document.getElementById("graphPoints").innerHTML="<small>Fais des relevés, la courbe
