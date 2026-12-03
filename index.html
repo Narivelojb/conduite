@@ -8,7 +8,7 @@
 :root{--bg:#f4f6f8;--card:#fff;--txt:#111827;--mut:#4b5563;--border:#cbd5e1;--input:#fff;--btn:#2563eb;--btn2:#059669}
 body.dark{--bg:#12151a;--card:#1e242e;--txt:#f2f4f7;--mut:#c5cdd6;--border:#3a4352;--input:#2a313d;--btn:#3b82f6;--btn2:#10b981}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5}
-header{padding:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header{position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:1px solid var(--border);padding:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
 h1{font-size:22px;margin:0}.wrap{max-width:1000px;margin:auto;padding:0 14px 40px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0}
 label{font-weight:700;display:block;margin:10px 0 4px}input,select{width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--input);color:var(--txt);font-size:16px}
@@ -29,7 +29,7 @@ canvas.graph{width:100%;height:280px;background:var(--card);border:1px solid var
 .mini{padding:8px 12px;font-size:14px}
 @media print{button,.no-print,.toggle-btn{display:none!important}.box,.hidden{display:block!important}}
 footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28px}</style></head><body class="dark">
-<header><h1>Relevé des paramètres</h1><div id="bottomNameHeader" style="text-align:center;font-size:19px;margin-top:2px"><span id="bottomNameText"></span></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div><button class="ghost" id="btnInstall" style="display:none">📲 Installer l'appli</button><button class="ghost" onclick="toggleTheme()">🌙 Sombre / ☀️ Clair</button></div><div id="localDateTime" style="font-size:14px;color:var(--mut);white-space:nowrap;padding-right:4px"></div></div></header>
+<header><h1>Relevé des paramètres</h1><div id="bottomNameHeader" style="text-align:center;font-size:19px;margin-top:2px"><span id="bottomNameText"></span></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div><button class="ghost" id="btnInstall" style="display:none">📲 Installer l'appli</button><button class="ghost" onclick="toggleTheme()">🌙 Sombre / ☀️ Clair</button></div><div id="localDateTime" style="font-size:15px;font-weight:700;color:var(--txt);white-space:nowrap;padding-right:4px"></div></div></header>
 <div class="wrap">
 <div class="status" id="topStatus" style="display:none">👨‍🔧 <b>Technicien actuel :</b> <span id="currentTech">Aucun</span> &nbsp;|&nbsp; <b>Fin :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Restant :</b> <span id="remaining">-</span> <button class="mini danger" onclick="endShift()" style="margin-left:10px">🛑 Fin de quart</button></div>
 <p><small>👆 Tout est masqué. Clique sur un bouton pour ouvrir, reclique pour refermer.</small></p>
@@ -592,7 +592,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
 let deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;document.getElementById('btnInstall').style.display='inline-block';});
 document.getElementById('btnInstall').addEventListener('click',async()=>{if(!deferredPrompt){alert("Sur ton téléphone : menu du navigateur > Ajouter à l'écran d'accueil / Installer l'application.");return;}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;document.getElementById('btnInstall').style.display='none';});
-function updateLocalDateTime(){var el=document.getElementById("localDateTime");if(!el)return;var d=new Date();var jours=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];var mois=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];var jj=String(d.getDate()).padStart(2,"0");var hh=String(d.getHours()).padStart(2,"0");var mm=String(d.getMinutes()).padStart(2,"0");var ss=String(d.getSeconds()).padStart(2,"0");el.textContent=jours[d.getDay()]+" "+jj+" "+mois[d.getMonth()]+" "+d.getFullYear()+" · "+hh+":"+mm+":"+ss;}updateLocalDateTime();setInterval(updateLocalDateTime,1000);</script><footer>Relevé des paramètres par Narivelo 2026</footer>
+<script>function updateLocalDateTime(){var el=document.getElementById("localDateTime");if(!el)return;var d=new Date();var jours=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];var mois=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];var jj=String(d.getDate()).padStart(2,"0");var hh=String(d.getHours()).padStart(2,"0");var mm=String(d.getMinutes()).padStart(2,"0");var ss=String(d.getSeconds()).padStart(2,"0");el.textContent=jours[d.getDay()]+" "+jj+" "+mois[d.getMonth()]+" "+d.getFullYear()+" · "+hh+":"+mm+":"+ss;}updateLocalDateTime();setInterval(updateLocalDateTime,1000);</script></script><footer>Relevé des paramètres par Narivelo 2026</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
