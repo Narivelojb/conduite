@@ -708,6 +708,12 @@ function updateLocalDateTime(){var el=document.getElementById("localDateTime");i
       if(Date.now()-(window.__sharedReload||0)>30000){ window.__sharedReload=Date.now(); setTimeout(function(){ location.reload(); },600); }
     }catch(e){}
   }
+  // Meme appareil, autre onglet (fusion) a change : recharger cet onglet
+  window.addEventListener('storage', function(e){
+    if(e&&e.key&&isMine(e.key)){
+      if(Date.now()-(window.__localTabReload||0)>30000){ window.__localTabReload=Date.now(); setTimeout(function(){ if(!document.querySelector('input:focus,textarea:focus,select:focus')) location.reload(); }, 1200); }
+    }
+  });
   setInterval(pull,5000);
   setInterval(function(){ pull().then(push); },10000);
   window.addEventListener('online',function(){ pull().then(push); });
