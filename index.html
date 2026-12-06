@@ -682,4 +682,37 @@ function updateLocalDateTime(){var el=document.getElementById("localDateTime");i
   setInterval(function(){ if(navigator.onLine && window.__pushCloud){ try{window.__pushCloud();}catch(e){} } }, 30000);
 })();
 </script>
+
+<script>
+// SYNCHRO PARTAGEE FUSION <-> APPLI SEULE - Relevé des paramètres
+(function(){
+  var DOC='releve';
+  var CFG={apiKey:"AIzaSyCm_t1NoJ5B_HMZE611XD_tVasqHSBPMXA",projectId:"stock-8e896"};
+  var PREFIX=['cq_','carnet'];
+  function isMine(k){ for(var i=0;i<PREFIX.length;i++){ if(k.indexOf(PREFIX[i])===0) return true; } return false; }
+  function snapshot(){ var o={}; var keys=[]; for(var i=0;i<localStorage.length;i++) keys.push(localStorage.key(i)); keys.sort(); keys.forEach(function(k){ if(isMine(k)) o[k]=localStorage.getItem(k); }); return o; }
+  function apply(o){ Object.keys(o).forEach(function(k){ try{ if(localStorage.getItem(k)!==o[k]) localStorage.setItem(k,o[k]); }catch(e){} }); }
+  function hash(s){ var h=0; for(var i=0;i<s.length;i++){ h=((h<<5)-h)+s.charCodeAt(i); h|=0; } return String(h); }
+  var lastHash=''; try{ lastHash=localStorage.getItem('shared_last_'+DOC)||''; }catch(e){}
+  function url(){ return 'https://firestore.googleapis.com/v1/projects/'+CFG.projectId+'/databases/(default)/documents/fusion-'+DOC+'/main?key='+CFG.apiKey; }
+  async function push(){
+    var s=JSON.stringify(snapshot()); if(hash(s)===lastHash) return; lastHash=hash(s);
+    try{ await fetch(url(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:s},[STRIPPED] }catch(e){}
+  }
+  async function pull(){
+    try{
+      var r=await fetch(url()); if(!r.ok) return; var j=await r.json();
+      var s=j.fields&&j.fields.data&&j.fields.data.stringValue; if(!s||hash(s)===lastHash) return;
+      apply(JSON.parse(s)); lastHash=hash(s);
+      try{ localStorage.setItem('shared_last_'+DOC,lastHash); }catch(e){}
+      if(Date.now()-(window.__sharedReload||0)>30000){ window.__sharedReload=Date.now(); setTimeout(function(){ location.reload(); },600); }
+    }catch(e){}
+  }
+  setInterval(pull,5000);
+  setInterval(function(){ pull().then(push); },10000);
+  window.addEventListener('online',function(){ pull().then(push); });
+  window.addEventListener('focus',function(){ pull(); });
+  setTimeout(function(){ pull().then(push); },800);
+})();
+</script>
 </body></html>

@@ -1,15 +1,8 @@
 {
-  "name": "Relevé des paramètres",
-  "short_name": "Relevé",
+  "name": "Relev\u00e9 des param\u00e8tres",
+  "short_name": "Relev\u00e9",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#12151a",
-  "theme_color": "#1d4ed8",
-  "icons": [
-    {
-      "src": "icon-thermometre.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
+  "background_color": "#f4f6f8",
+  "theme_color": "#1d4ed8"
 }
