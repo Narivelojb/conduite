@@ -28,7 +28,7 @@ small{color:var(--mut)}.tech-list{position:relative}.suggest{position:absolute;l
 canvas.graph{width:100%;height:280px;background:var(--card);border:1px solid var(--border);border-radius:10px}.graph-legend{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.graph-legend span{border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:14px}
 .mini{padding:8px 12px;font-size:14px}
 @media print{button,.no-print,.toggle-btn{display:none!important}.box,.hidden{display:block!important}}
-footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28px}</style></head><body class="dark">
+footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28px}</style></head><body class="dark"><div id="sharedSyncBadge" style="position:fixed;top:8px;right:8px;z-index:9999;background:#14532d;color:#fff;border:1px solid #22c55e;border-radius:20px;padding:6px 10px;font-size:12px;font-weight:700">☁️ Stock: en attente…</div>
 <header><h1>Relevé des paramètres</h1><div id="bottomNameHeader" style="text-align:center;font-size:19px;margin-top:2px"><span id="bottomNameText"></span></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div><button class="ghost" id="btnInstall" style="display:none">📲 Installer l'appli</button><button class="ghost" onclick="toggleTheme()" title="Changer de thème" style="font-size:20px;padding:10px 14px;line-height:1"><span id="themeLogo">🌙</span></button></div><div id="localDateTime" style="font-size:15px;font-weight:700;color:var(--txt);white-space:nowrap;padding-right:4px"></div></div></header>
 <div class="wrap">
 <div class="status" id="topStatus" style="display:none">👨‍🔧 <b>Technicien actuel :</b> <span id="currentTech">Aucun</span> &nbsp;|&nbsp; <b>Fin :</b> <span id="endTime">-</span> &nbsp;|&nbsp; <b>Restant :</b> <span id="remaining">-</span> <button class="mini danger" onclick="endShift()" style="margin-left:10px">🛑 Fin de quart</button></div>
@@ -697,23 +697,17 @@ function updateLocalDateTime(){var el=document.getElementById("localDateTime");i
   function url(){ return 'https://firestore.googleapis.com/v1/projects/'+CFG.projectId+'/databases/(default)/documents/fusion-'+DOC+'/main?key='+CFG.apiKey; }
   async function push(){
     var s=JSON.stringify(snapshot()); if(hash(s)===lastHash) return; lastHash=hash(s);
-    try{ await fetch(url(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:s},[STRIPPED] }catch(e){}
+    try{ var _b=document.getElementById('sharedSyncBadge'); if(_b) _b.textContent='☁️ Stock: synchronisé ✓'; await fetch(url(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:s},[STRIPPED] }catch(e){}
   }
   async function pull(){
     try{
       var r=await fetch(url()); if(!r.ok) return; var j=await r.json();
       var s=j.fields&&j.fields.data&&j.fields.data.stringValue; if(!s||hash(s)===lastHash) return;
-      apply(JSON.parse(s)); lastHash=hash(s);
+      apply(JSON.parse(s)); lastHash=hash(s); var _b2=document.getElementById('sharedSyncBadge'); if(_b2) _b2.textContent='☁️ Stock: synchronisé ✓ — actualisation…';
       try{ localStorage.setItem('shared_last_'+DOC,lastHash); }catch(e){}
       if(Date.now()-(window.__sharedReload||0)>30000){ window.__sharedReload=Date.now(); setTimeout(function(){ location.reload(); },600); }
     }catch(e){}
   }
-  // Meme appareil, autre onglet (fusion) a change : recharger cet onglet
-  window.addEventListener('storage', function(e){
-    if(e&&e.key&&isMine(e.key)){
-      if(Date.now()-(window.__localTabReload||0)>30000){ window.__localTabReload=Date.now(); setTimeout(function(){ if(!document.querySelector('input:focus,textarea:focus,select:focus')) location.reload(); }, 1200); }
-    }
-  });
   setInterval(pull,5000);
   setInterval(function(){ pull().then(push); },10000);
   window.addEventListener('online',function(){ pull().then(push); });
