@@ -658,4 +658,28 @@ function updateLocalDateTime(){var el=document.getElementById("localDateTime");i
   startSync();
 })();
 </script>
+
+<!-- OFFLINE + SYNC A VIE : meme systeme Stock / PMS / Maintenance -->
+<div id="offlineBadge" style="position:fixed;bottom:10px;left:10px;z-index:9999;background:#111827;color:#fff;padding:8px 12px;border-radius:20px;font-size:13px;font-weight:700;display:none">📴 Hors ligne — tes données seront synchronisées au retour de la connexion</div>
+<script>
+(function(){
+  // 1) Badge offline/online
+  function majBadge(){var b=document.getElementById('offlineBadge'); if(!b)return; b.style.display=navigator.onLine?'none':'block';}
+  window.addEventListener('online',function(){majBadge(); if(window.__pushCloud) window.__pushCloud(); if(window.__startCarnetSync) window.__startCarnetSync();});
+  window.addEventListener('offline',majBadge); majBadge();
+  // 2) Service Worker persistant : cache a vie, pas d'expiration, pas de reload force
+  if('serviceWorker' in navigator){
+    // Ne pas enregistrer en file:// (GitHub Pages / https uniquement)
+    if(location.protocol==='https:'||location.hostname==='localhost'){
+      navigator.serviceWorker.register('sw.js',{scope:'./'}).then(function(reg){
+        // Verifie mise a jour en douceur, sans casser l'appli installee
+        setInterval(function(){try{reg.update();}catch(e){}}, 6*60*60*1000);
+      }).catch(function(e){console.log('SW non dispo',e);});
+    }
+  }
+  // 3) File d'attente offline : si push echoue, on reessaie au retour online
+  var _origPush=window.__pushCloud;
+  setInterval(function(){ if(navigator.onLine && window.__pushCloud){ try{window.__pushCloud();}catch(e){} } }, 30000);
+})();
+</script>
 </body></html>
