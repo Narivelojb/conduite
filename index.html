@@ -1,121 +1,110 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Enrôlement Visage</title>
+<title>Appli - Accueil</title>
 <style>
 body{font-family:system-ui,sans-serif;background:#0f172a;color:#fff;margin:0;padding:16px}
-.card{max-width:520px;margin:auto;background:#1e293b;border-radius:16px;padding:16px}
-h2{margin:0 0 8px} p{color:#cbd5e1;font-size:14px}
-#box{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3;display:none}
+.card{max-width:560px;margin:auto;background:#1e293b;border-radius:16px;padding:16px}
+h1{margin:0} p{color:#cbd5e1;font-size:14px}
+.menu button{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px;background:#334155;color:#fff;text-align:left}
+.menu button span{float:right}
+#voletVisage{display:none}
+#box{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3}
 video{width:100%;height:100%;object-fit:cover;display:block}
-#stat{margin:10px 0;padding:10px;border-radius:10px;background:#334155;font-size:14px;display:none}
+#stat{margin:10px 0;padding:10px;border-radius:10px;background:#334155;font-size:14px}
 .ok{background:#14532d!important}.warn{background:#7c2d12!important}
-button{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer}
-#btnStart{background:#0ea5e9;color:#fff}
-#btnCap{background:#22c55e;color:#000;display:none} #btnCap:disabled{background:#475569;color:#94a3b8;cursor:not-allowed}
-#btnCancel{background:#334155;color:#fff;margin-top:8px;display:none}
-#btnRetake{background:#f59e0b;color:#000;margin-top:8px;display:none}
-#btnBack{background:#0ea5e9;color:#fff;margin-top:8px;display:none}
+#btnCap{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:700;background:#22c55e;color:#000;cursor:pointer}
+#btnCap:disabled{background:#475569;color:#94a3b8}
+#btnBack,#btnRetake,#btnCancel{width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px;font-weight:700;cursor:pointer}
+#btnBack{background:#0ea5e9;color:#fff;display:none} #btnRetake{background:#f59e0b;color:#000;display:none} #btnCancel{background:#334155;color:#fff}
 #preview{width:100%;border-radius:12px;display:none;margin-top:12px}
 small{color:#94a3b8}
-.badge{display:inline-block;background:#14532d;padding:6px 10px;border-radius:20px;font-size:12px;margin-top:8px}
 </style></head>
 <body><div class="card">
-<!-- ACCUEIL : PAS DE CAMERA AU DEMARRAGE -->
-<div id="accueil">
-<h2>👤 Enrôlement visage</h2>
-<p>Tu es sur l'accueil. La caméra <b>ne s'allume pas toute seule</b>.</p>
-<p>Quand tu es prêt, appuie sur le bouton ci-dessous pour lancer la prise de photo.</p>
-<button id="btnStart">📸 LANCER LA PRISE DE PHOTO</button>
-<p><small>Astuce : visage bien éclairé devant, pas de fenêtre derrière toi, visage grand dans le cadre.</small></p>
-<div id="deja"><span class="badge" id="badgeDeja" style="display:none">✅ Photo déjà enregistrée</span></div>
+
+<!-- ========= ACCUEIL DE L'APPLI - C'EST ICI QU'ON ARRIVE À L'OUVERTURE ========= -->
+<div id="accueilAppli">
+<h1>⚙️ Mon Appli</h1>
+<p>Bienvenue. Tu es dans l'appli, pas dans la prise de photo.</p>
+<div class="menu">
+<button onclick="alert('Technicien - à brancher sur ton vrai fichier')">👨‍🔧 Technicien <span>›</span></button>
+<button onclick="alert('Relevé - à brancher sur ton vrai fichier')">📋 Relevé des paramètres <span>›</span></button>
+<button onclick="alert('Historique - à brancher sur ton vrai fichier')">📜 Historique <span>›</span></button>
+<button onclick="ouvrirChef()">👑 Chef <span>›</span></button>
+</div>
+<p><small>La caméra ne s'allume jamais toute seule. Elle s'allume seulement si tu vas dans Chef > Enrôler visage.</small></p>
 </div>
 
-<!-- PRISE DE PHOTO : CACHÉ AU DÉPART, AFFICHÉ SEULEMENT SUR CLIC -->
+<!-- ========= VOLET CHEF - CACHÉ AU DÉPART ========= -->
+<div id="voletChef" style="display:none">
+<h2>👑 Chef</h2>
+<p>Gestion chef. La prise de photo est ici, cachée.</p>
+<button onclick="ouvrirVisage()" style="width:100%;padding:14px;border:0;border-radius:12px;background:#0ea5e9;color:#fff;font-weight:700">📸 Enrôler visage</button>
+<button onclick="fermerChef()" style="width:100%;padding:12px;border:0;border-radius:12px;background:#334155;color:#fff;margin-top:8px;font-weight:700">⬅️ Retour à l'accueil</button>
+</div>
+
+<!-- ========= VOLET VISAGE - CACHÉ AU DÉPART, JAMAIS À L'OUVERTURE ========= -->
+<div id="voletVisage">
+<h2>📸 Enrôler visage</h2>
+<p>Tu as cliqué toi-même. C'est seulement maintenant que la caméra s'allume.</p>
 <div id="box"><video id="video" autoplay playsinline muted></video></div>
-<div id="stat">⏳ Ouverture caméra...</div>
+<div id="stat">⏳ En attente...</div>
 <button id="btnCap" disabled>📸 CAPTURER MAINTENANT</button>
 <button id="btnRetake">🔄 REPRENDRE LA PHOTO</button>
-<button id="btnBack">⬅️ RETOUR À L'ACCUEIL</button>
+<button id="btnBack">⬅️ RETOUR À L'ACCUEIL DE L'APPLI</button>
 <button id="btnCancel">Annuler</button>
 <img id="preview">
 </div>
+
+</div>
 <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 <script>
-const video=document.getElementById('video'), stat=document.getElementById('stat'), btnCap=document.getElementById('btnCap'), preview=document.getElementById('preview'), box=document.getElementById('box');
-const btnStart=document.getElementById('btnStart'), btnRetake=document.getElementById('btnRetake'), btnBack=document.getElementById('btnBack'), btnCancel=document.getElementById('btnCancel'), accueil=document.getElementById('accueil'), badge=document.getElementById('badgeDeja');
-let stream=null, modelsOK=false, descriptor=null, detecting=true;
+const video=document.getElementById('video'), stat=document.getElementById('stat'), btnCap=document.getElementById('btnCap'), preview=document.getElementById('preview');
+const accueil=document.getElementById('accueilAppli'), voletChef=document.getElementById('voletChef'), voletVisage=document.getElementById('voletVisage');
+const btnRetake=document.getElementById('btnRetake'), btnBack=document.getElementById('btnBack'), btnCancel=document.getElementById('btnCancel');
+let stream=null, modelsOK=false, descriptor=null, detecting=false;
 
-try{ if(localStorage.getItem('visage_enrole_corrige')) badge.style.display='inline-block'; }catch(e){}
-
-// PAS DE startCamera() AU CHARGEMENT - la caméra ne démarre que sur clic
-function showCameraUI(){
-  accueil.style.display='none';
-  box.style.display='block'; stat.style.display='block';
+function stopCam(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } detecting=false; }
+function ouvrirChef(){ accueil.style.display='none'; voletChef.style.display='block'; voletVisage.style.display='none'; stopCam(); }
+function fermerChef(){ voletChef.style.display='none'; voletVisage.style.display='none'; accueil.style.display='block'; stopCam(); }
+// OUVERTURE VISAGE = SEUL ENDROIT OÙ LA CAMERA S'ALLUME
+async function ouvrirVisage(){
+  voletChef.style.display='none'; voletVisage.style.display='block';
+  preview.style.display='none'; btnRetake.style.display='none'; btnBack.style.display='none';
   btnCap.style.display='block'; btnCancel.style.display='block';
-}
-function showAccueil(){
-  if(stream) stream.getTracks().forEach(t=>t.stop());
-  detecting=false;
-  box.style.display='none'; stat.style.display='none';
-  btnCap.style.display='none'; btnCancel.style.display='none'; btnRetake.style.display='none'; btnBack.style.display='none';
-  preview.style.display='none';
-  accueil.style.display='block';
-  try{ if(localStorage.getItem('visage_enrole_corrige')) badge.style.display='inline-block'; }catch(e){}
-}
-
-async function startCamera(){
-  showCameraUI();
+  detecting=true; descriptor=null;
   stat.textContent='⏳ Ouverture caméra...'; stat.className='';
   try{
     stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:640}, height:{ideal:480}}, audio:false});
-    video.srcObject = stream;
-    await video.play();
-    stat.textContent = '✅ Caméra allumée. Place ton visage bien en grand, face à la caméra, lumière devant toi.';
-    stat.className='ok';
-    btnCap.disabled = false;
-    btnCap.textContent = '📸 CAPTURER MAINTENANT';
-  }catch(e){
-    stat.textContent = '❌ Caméra bloquée : ' + e.message + ' - Va dans le cadenas à côté de l\'adresse > Caméra > Autoriser puis recharge.';
-    stat.className='warn';
-  }
+    video.srcObject = stream; await video.play();
+    stat.textContent='✅ Caméra allumée. Visage en grand, lumière devant toi.'; stat.className='ok';
+    btnCap.disabled=false; btnCap.textContent='📸 CAPTURER MAINTENANT';
+  }catch(e){ stat.textContent='❌ Caméra bloquée : '+e.message; stat.className='warn'; }
 }
 async function loadModels(){
-  try{
-    const URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+  try{ const URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
     await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(URL), faceapi.nets.faceLandmark68Net.loadFromUri(URL), faceapi.nets.faceRecognitionNet.loadFromUri(URL)]);
     modelsOK=true;
   }catch(e){}
 }
-async function detectLoop(){
-  if(!modelsOK || !detecting) return;
-  try{
-    const d = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({inputSize:320, scoreThreshold:0.3})).withFaceLandmarks().withFaceDescriptor();
-    if(d){ descriptor=d.descriptor; stat.textContent='✅ Visage détecté ! Tu peux capturer.'; stat.className='ok'; }
-  }catch(e){}
-  setTimeout(detectLoop, 500);
-}
-btnStart.onclick = async ()=>{ detecting=true; await startCamera(); if(modelsOK) detectLoop(); };
 btnCap.onclick = async ()=>{
-  if(!video.videoWidth){ stat.textContent='⏳ Attends 1 seconde que la caméra s\'allume.'; return; }
+  if(!video.videoWidth) return;
   const c=document.createElement('canvas'); c.width=video.videoWidth; c.height=video.videoHeight;
   c.getContext('2d').drawImage(video,0,0);
   const photo=c.toDataURL('image/jpeg',0.9);
   preview.src=photo; preview.style.display='block';
-  let saved = {photo, date:new Date().toISOString()};
-  if(descriptor){ saved.descriptor=Array.from(descriptor); saved.mode='reconnaissance'; }
-  else { saved.mode='photo-seule'; }
+  let saved={photo, date:new Date().toISOString()};
+  if(descriptor){ saved.descriptor=Array.from(descriptor); saved.mode='reconnaissance'; } else { saved.mode='photo-seule'; }
   try{ localStorage.setItem('visage_enrole_corrige', JSON.stringify(saved)); }catch(e){}
   detecting=false;
-  stat.textContent='✅ VISAGE ENREGISTRÉ ('+saved.mode+') - Ta photo est gardée.';
-  stat.className='ok';
+  stat.textContent='✅ VISAGE ENREGISTRÉ - Tu restes dans l\'appli.'; stat.className='ok';
   btnCap.textContent='✅ ENREGISTRÉ'; btnCap.disabled=true;
   btnRetake.style.display='block'; btnBack.style.display='block';
-  setTimeout(()=>{ if(stream) stream.getTracks().forEach(t=>t.stop()); }, 300);
-  // PAS DE history.back(), PAS DE window.close() -> l'appli ne disparaît pas
+  setTimeout(()=>stopCam(), 300);
+  // PAS DE history.back(), PAS DE window.close()
 };
-btnRetake.onclick = async ()=>{ preview.style.display='none'; btnRetake.style.display='none'; btnBack.style.display='none'; btnCap.disabled=false; btnCap.textContent='📸 CAPTURER MAINTENANT'; detecting=true; await startCamera(); if(modelsOK) detectLoop(); };
-btnBack.onclick = ()=>{ showAccueil(); };
-btnCancel.onclick = ()=>{ showAccueil(); };
-// On charge les modèles en fond, SANS allumer la caméra
+btnRetake.onclick = async ()=>{ preview.style.display='none'; btnRetake.style.display='none'; btnBack.style.display='none'; await ouvrirVisage(); };
+btnBack.onclick = ()=>{ stopCam(); voletVisage.style.display='none'; voletChef.style.display='none'; accueil.style.display='block'; };
+btnCancel.onclick = ()=>{ stopCam(); voletVisage.style.display='none'; voletChef.style.display='block'; };
+// À L'OUVERTURE : on reste sur l'accueil, on n'allume JAMAIS la caméra ici
 loadModels();
 </script></body></html>
