@@ -12,6 +12,8 @@ video{width:100%;height:100%;object-fit:cover;display:block}
 button{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer}
 #btnCap{background:#22c55e;color:#000} #btnCap:disabled{background:#475569;color:#94a3b8;cursor:not-allowed}
 #btnCancel{background:#334155;color:#fff;margin-top:8px}
+#btnRetake{background:#f59e0b;color:#000;margin-top:8px;display:none}
+#btnBack{background:#0ea5e9;color:#fff;margin-top:8px;display:none}
 #preview{width:100%;border-radius:12px;display:none;margin-top:12px}
 small{color:#94a3b8}
 </style></head>
@@ -21,17 +23,18 @@ small{color:#94a3b8}
 <div id="box"><video id="video" autoplay playsinline muted></video></div>
 <div id="stat">⏳ Ouverture caméra...</div>
 <button id="btnCap" disabled>📸 CAPTURER - cliquable dès que tu vois ton visage</button>
+<button id="btnRetake">🔄 REPRENDRE LA PHOTO</button>
+<button id="btnBack">⬅️ RETOUR VERS L'APPLI</button>
 <button id="btnCancel">Annuler</button>
-<button id="btnBack" style="background:#0ea5e9;color:#fff;margin-top:8px;display:none">⬅️ RETOUR VERS L'APPLI</button>
 <img id="preview">
 <p><small>Astuce : visage bien éclairé devant, pas de fenêtre derrière toi, visage grand dans le cadre.</small></p>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 <script>
-const video=document.getElementById('video'), stat=document.getElementById('stat'), btnCap=document.getElementById('btnCap'), preview=document.getElementById('preview');
-let stream=null, modelsOK=false, descriptor=null;
+const video=document.getElementById('video'), stat=document.getElementById('stat'), btnCap=document.getElementById('btnCap'), preview=document.getElementById('preview'), box=document.getElementById('box');
+const btnRetake=document.getElementById('btnRetake'), btnBack=document.getElementById('btnBack');
+let stream=null, modelsOK=false, descriptor=null, detecting=true;
 
-// 1. ALLUMER CAMERA D'ABORD - NE PAS ATTENDRE LES MODELES
 async function startCamera(){
   try{
     stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:640}, height:{ideal:480}}, audio:false});
@@ -39,7 +42,6 @@ async function startCamera(){
     await video.play();
     stat.textContent = '✅ Caméra allumée. Place ton visage bien en grand, face à la caméra, lumière devant toi.';
     stat.className='ok';
-    // BOUTON ACTIF IMMEDIATEMENT - C'EST LA CORRECTION
     btnCap.disabled = false;
     btnCap.textContent = '📸 CAPTURER MAINTENANT';
   }catch(e){
@@ -47,44 +49,62 @@ async function startCamera(){
     stat.className='warn';
   }
 }
-// 2. CHARGER MODELES EN ARRIERE-PLAN, SANS BLOQUER
 async function loadModels(){
   try{
     const URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
     await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(URL), faceapi.nets.faceLandmark68Net.loadFromUri(URL), faceapi.nets.faceRecognitionNet.loadFromUri(URL)]);
-    modelsOK=true;
-    stat.textContent += ' | Modèles chargés, analyse en cours...';
-    detectLoop();
-  }catch(e){ console.log('Modèles non chargés, capture manuelle toujours possible', e); }
+    modelsOK=true; detectLoop();
+  }catch(e){ console.log('Modèles lents, capture manuelle possible', e); }
 }
-// 3. DETECTION JUSTE POUR AIDER, PAS POUR BLOQUER
 async function detectLoop(){
-  if(!modelsOK) return;
-  const d = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({inputSize:320, scoreThreshold:0.3})).withFaceLandmarks().withFaceDescriptor();
-  if(d){ descriptor=d.descriptor; stat.textContent='✅ Visage détecté ! Tu peux capturer.'; stat.className='ok'; }
-  else { stat.textContent='🔍 Je te vois mais analyse en cours... Tu peux déjà capturer.'; }
+  if(!modelsOK || !detecting) return;
+  try{
+    const d = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({inputSize:320, scoreThreshold:0.3})).withFaceLandmarks().withFaceDescriptor();
+    if(d){ descriptor=d.descriptor; stat.textContent='✅ Visage détecté ! Tu peux capturer.'; stat.className='ok'; }
+  }catch(e){}
   setTimeout(detectLoop, 500);
 }
-// 4. CAPTURER = TOUJOURS POSSIBLE
 btnCap.onclick = async ()=>{
+  if(!video.videoWidth){ stat.textContent='⏳ Attends 1 seconde que la caméra s\'allume.'; return; }
   const c=document.createElement('canvas'); c.width=video.videoWidth; c.height=video.videoHeight;
   c.getContext('2d').drawImage(video,0,0);
   const photo=c.toDataURL('image/jpeg',0.9);
   preview.src=photo; preview.style.display='block';
-  // Si descriptor dispo, on le sauve, sinon on sauve juste la photo
   let saved = {photo, date:new Date().toISOString()};
   if(descriptor){ saved.descriptor=Array.from(descriptor); saved.mode='reconnaissance'; }
-  else { saved.mode='photo-seule (modèles lents)'; }
-  localStorage.setItem('visage_enrole_corrige', JSON.stringify(saved));
-  stat.textContent='✅ VISAGE ENREGISTRÉ ('+saved.mode+') - Tu peux fermer.';
+  else { saved.mode='photo-seule'; }
+  try{ localStorage.setItem('visage_enrole_corrige', JSON.stringify(saved)); }catch(e){}
+  // NE PAS FERMER L'APPLI - on reste sur l'écran
+  detecting=false;
+  // On garde la vidéo visible mais on montre la photo prise
+  stat.textContent='✅ VISAGE ENREGISTRÉ ('+saved.mode+') - Ta photo est gardée. Appuie sur RETOUR ou REPRENDRE.';
   stat.className='ok';
   btnCap.textContent='✅ ENREGISTRÉ';
-  document.getElementById('btnBack').style.display='block';
-  // Retour auto vers l'appli après 1.5s si on vient de l'appli
-  setTimeout(()=>{ if(window.history.length>1) window.history.back(); }, 1500);
-  if(stream) stream.getTracks().forEach(t=>t.stop());
+  btnCap.disabled=true;
+  btnRetake.style.display='block';
+  btnBack.style.display='block';
+  // On n'arrête PAS tout brutalement, on laisse l'écran visible
+  // On arrête juste la caméra après 300ms pour économiser la batterie, l'écran reste là
+  setTimeout(()=>{ if(stream) stream.getTracks().forEach(t=>t.stop()); }, 300);
+  // PAS DE history.back() auto, PAS DE window.close() -> c'est ça qui faisait disparaître l'appli
 };
-document.getElementById('btnBack').onclick=()=>{ if(stream) stream.getTracks().forEach(t=>t.stop()); if(window.history.length>1) window.history.back(); else window.close(); };
-document.getElementById('btnCancel').onclick=()=>{ if(stream) stream.getTracks().forEach(t=>t.stop()); stat.textContent='Annulé'; };
+btnRetake.onclick = async ()=>{
+  preview.style.display='none'; btnRetake.style.display='none'; btnBack.style.display='none';
+  btnCap.disabled=false; btnCap.textContent='📸 CAPTURER MAINTENANT'; detecting=true;
+  stat.textContent='📸 Reprends ta photo.'; stat.className='';
+  await startCamera(); if(modelsOK) detectLoop();
+};
+// RETOUR : ne ferme JAMAIS l'appli. Revient en arrière si possible, sinon reste sur l'écran de confirmation
+btnBack.onclick=()=>{
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  // Si on est venu depuis ton appli, on revient. Sinon on reste ici, on ne ferme pas.
+  if(document.referrer && document.referrer !== location.href){ location.href = document.referrer; }
+  else if(window.history.length>1){ window.history.back(); }
+  else {
+    stat.textContent='✅ Enregistré. Tu peux revenir avec la flèche retour de ton navigateur, ton appli est toujours ouverte derrière.';
+    stat.className='ok';
+  }
+};
+document.getElementById('btnCancel').onclick=()=>{ if(stream) stream.getTracks().forEach(t=>t.stop()); stat.textContent='Annulé - Appuie sur RETOUR ou sur la flèche du navigateur.'; };
 startCamera(); loadModels();
 </script></body></html>
