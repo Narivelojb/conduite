@@ -22,6 +22,7 @@ small{color:#94a3b8}
 <div id="stat">⏳ Ouverture caméra...</div>
 <button id="btnCap" disabled>📸 CAPTURER - cliquable dès que tu vois ton visage</button>
 <button id="btnCancel">Annuler</button>
+<button id="btnBack" style="background:#0ea5e9;color:#fff;margin-top:8px;display:none">⬅️ RETOUR VERS L'APPLI</button>
 <img id="preview">
 <p><small>Astuce : visage bien éclairé devant, pas de fenêtre derrière toi, visage grand dans le cadre.</small></p>
 </div>
@@ -78,8 +79,12 @@ btnCap.onclick = async ()=>{
   stat.textContent='✅ VISAGE ENREGISTRÉ ('+saved.mode+') - Tu peux fermer.';
   stat.className='ok';
   btnCap.textContent='✅ ENREGISTRÉ';
+  document.getElementById('btnBack').style.display='block';
+  // Retour auto vers l'appli après 1.5s si on vient de l'appli
+  setTimeout(()=>{ if(window.history.length>1) window.history.back(); }, 1500);
   if(stream) stream.getTracks().forEach(t=>t.stop());
 };
+document.getElementById('btnBack').onclick=()=>{ if(stream) stream.getTracks().forEach(t=>t.stop()); if(window.history.length>1) window.history.back(); else window.close(); };
 document.getElementById('btnCancel').onclick=()=>{ if(stream) stream.getTracks().forEach(t=>t.stop()); stat.textContent='Annulé'; };
 startCamera(); loadModels();
 </script></body></html>
